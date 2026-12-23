@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drosophila MaleCNS · симулятор поиска говна</title>
+<style>
+  :root{
+    --bg:#070a10; --panel:rgba(11,16,25,.86); --line:rgba(96,140,205,.28);
+    --txt:#c8dcf7; --dim:#6b84a8; --acc:#5fb8ff; --warn:#ffaa33; --good:#6fe08a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+  #view{position:fixed;inset:0;z-index:0}
+  .panel{position:fixed;z-index:10;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:10px 12px;backdrop-filter:blur(10px);
+    box-shadow:0 8px 40px rgba(0,0,0,.55);user-select:none}
+  .ttl{font-size:11px;letter-spacing:.12em;color:#eaf3ff;font-weight:700;margin-bottom:2px}
+  .sub{color:var(--dim);font-size:10px;margin-bottom:8px}
+  .row{display:flex;align-items:center;gap:6px;margin:3px 0}
+  .lbl{width:74px;color:var(--dim);font-size:10px}
+  .val{width:44px;text-align:right;color:#eaf3ff;font-size:10px}
+  .bar{flex:1;height:8px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .12s linear}
+  #bHunger{background:linear-gradient(90deg,#ff7a3d,#ffb347)}
+  #bMot{background:linear-gradient(90deg,#3d8bff,#7ad4ff)}
+  #bLearn{background:linear-gradient(90deg,#3ddc84,#a8ffd0)}
+  #bSmell{background:linear-gradient(90deg,#8a5a2b,#d9a05b)}
+  .kv{display:flex;justify-content:space-between;margin:2px 0;font-size:10px;color:var(--dim)}
+  .kv b{color:#eaf3ff;font-weight:600}
+  .btn{background:rgba(95,184,255,.10);border:1px solid rgba(95,184,255,.35);color:#cfe6ff;
+    border-radius:8px;padding:6px 10px;font:inherit;font-size:10px;cursor:pointer;margin:2px}
+  .btn:hover{background:rgba(95,184,255,.22)}
+  .hint{color:var(--dim);font-size:10px;line-height:1.5;margin-top:6px;max-width:330px}
+  #hud{top:12px;left:12px;width:290px}
+  #netPanel{top:12px;right:12px;width:364px}
+  #netPanel canvas{display:block;margin:4px 0 6px;border-radius:8px;background:rgba(6,10,16,.7)}
+  #visionPanel{bottom:12px;right:12px;width:284px}
+  #visionPanel canvas{display:block;margin:4px 0 6px;border-radius:8px}
+  #ctrl{bottom:12px;left:12px;width:360px}
+  details{margin-top:6px}
+  summary{cursor:pointer;color:var(--dim);font-size:10px}
+  pre{white-space:pre-wrap;font-size:9px;color:#8fa8c8;margin:6px 0 0;line-height:1.4}
+  @media (max-width:1100px){
+    #netPanel{width:300px} #netPanel canvas{width:276px;height:228px}
+    #visionPanel{width:230px} #visionPanel canvas{width:206px;height:160px}
+    #hud{width:250px} #ctrl{width:300px}
+  }
+</style>
+</head>
+<body>
+<div id="view"></div>
+
+<div class="panel" id="hud">
+  <div class="ttl">DROSOPHILA · MaleCNS v1.0</div>
+  <div class="sub">коннектом-симулятор поиска говна · поле 1000×1000 клеток по 1 см</div>
+  <div class="row"><span class="lbl">голод</span><div class="bar"><i id="bHunger"></i></div><span class="val" id="vHunger">0%</span></div>
+  <div class="row"><span class="lbl">мотивация</span><div class="bar"><i id="bMot"></i></div><span class="val" id="vMot">0%</span></div>
+  <div class="row"><span class="lbl">обучение</span><div class="bar"><i id="bLearn"></i></div><span class="val" id="vLearn">0%</span></div>
+  <div class="kv"><span>режим</span><b id="vMode">покой</b></div>
+  <div class="kv"><span>запах (0–1)</span><b id="vSmell">0.00</b></div>
+  <div class="kv"><span>зрение (0–1)</span><b id="vVis">0.00</b></div>
+  <div class="kv"><span>скорость</span><b id="vSpeed">0.0</b></div>
+  <div class="kv"><span>съедено куч</span><b id="vEaten">0</b></div>
+</div>
+
+<div class="panel" id="netPanel">
+  <div class="ttl">КОННЕКТОМ · в реальном времени</div>
+  <canvas id="netCanvas" width="340" height="280"></canvas>
+  <div class="kv"><span>средний вес KC→MBON</span><b id="vW">0.000</b></div>
+  <div class="kv"><span>Δw / с</span><b id="vDw">0.000</b></div>
+  <div class="kv"><span>источник связей</span><b id="vSrc">схема (не MCNS)</b></div>
+</div>
+
+<div class="panel" id="visionPanel">
+  <div class="ttl">ЗРЕНИЕ МУХИ · 15 клеток вперёд</div>
+  <canvas id="visionCanvas" width="260" height="200"></canvas>
+  <div class="row"><span class="lbl">запах</span><div class="bar"><i id="bSmell"></i></div><span class="val" id="vSmell2">0.00</span></div>
+</div>
+
+<div class="panel" id="ctrl">
+  <button class="btn" id="btnPause">пауза</button>
+  <button class="btn" id="btnSpeed">×1</button>
+  <button class="btn" id="btnClear">очистить говно</button>
+  <button class="btn" id="btnFollow">камера: следит</button>
+  <button class="btn" id="btnLoad">загрузить MCNS.json</button>
+  <input type="file" id="fileIn" accept="application/json,.json" hidden>
+  <div class="hint">ЛКМ по земле — добавить говно · тащить муху — переместить · ПКМ — вращать камеру · СКМ — сдвиг · колесо — зум · пробел — пауза</div>
+  <details>
+    <summary>формат данных MCNS</summary>
+    <pre>{
+  "meta": {"dataset":"MaleCNS v1.0 (MCNS)","neurons":166700,"synapses":6242118},
+  "nodes": [{"id":"KC_1","type":"KC","name":"..."}],
+  "edges": [{"pre":"KC_1","post":"MBON_1","weight":7}]
+}
+типы: ORN, PN, KC, MBON, DAN, LH, VIS, HUNGER, TURN, FWD, CAST, STOP
+загрузчик агрегирует синапсы по типам и подставляет реальные веса
+в пластичный слой KC→MBON (и в толщину рёбер на панели).</pre>
+  </details>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================ утилиты ============================ */
+const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const clamp01=v=>v<0?0:(v>1?1:v);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rnd=(a=1,b)=>{ if(b===undefined){b=a;a=0;} return a+Math.random()*(b-a); };
+const wrap=a=>{ while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2; return a; };
+const sigmoid=x=>1/(1+Math.exp(-x));
+
+/* ============================ константы ============================ */
+const GRID=1000;              // клеток
+const VISION_DEPTH=15;        // клеток вперёд
+const VISION_HALF=Math.PI/4;  // половина угла обзора
+const SMELL_R=6;              // радиус восприятия запаха
+const HUNGER_RATE=1.15;       // %/с
+const ETA=0.16;               // скорость обучения
+const EAT_R=1.7;              // радиус, на котором муха начинает есть
+const EAT_TIME=0.9;           // с — время поедания одной кучи
+const EAT_HUNGER=22;          // на сколько падает голод за одну кучу
+
+/* ============================ состояние ============================ */
+const S={
+  t:0, paused:false, speed:1, follow:true,
+  poops:[],
+  fly:{ x:500, y:500, h:0, v:0, hunger:0, motivation:0, learn:0 },
+  strat:{ t:0, dur:4, kind:0, base:0 },
+  mode:'покой',
+  turnRate:0,
+  sens:{ smellC:0, bestS:null, bestV:null, visC:0, reward:0 },
+  stats:{ found:0, added:0, eaten:0 },
+  eating:false
+};
+
+/* ============================ three.js ============================ */
+const host=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+host.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x070a10);
+scene.fog=new THREE.FogExp2(0x070a10,0.0013);
+
+const camera=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.3,4000);
+camera.position.set(0,170,210);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,0,0);
+controls.enableDamping=true;
+controls.dampingFactor=0.08;
+controls.maxPolarAngle=Math.PI/2-0.03;
+controls.minDistance=2;
+controls.maxDistance=1300;
+controls.mouseButtons={ LEFT:null, MIDDLE:THREE.MOUSE.PAN, RIGHT:THREE.MOUSE.ROTATE };
+controls.touches={ ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.DOLLY_PAN };
+
+scene.add(new THREE.HemisphereLight(0x9fc4ff,0x121820,1.15));
+const dirLight=new THREE.DirectionalLight(0xffffff,1.5);
+dirLight.position.set(140,320,90);
+scene.add(dirLight);
+
+/* ---------------------------- земля ---------------------------- */
+function makeGridTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=800;
+  const g=c.getContext('2d');
+  g.fillStyle='#0d121a'; g.fillRect(0,0,800,800);
+  for(let i=0;i<=100;i++){
+    const major=(i%10===0);
+    g.strokeStyle=major?'rgba(96,140,205,0.45)':'rgba(58,84,120,0.30)';
+    g.lineWidth=major?1.6:0.7;
+    g.beginPath(); g.moveTo(i*8+0.5,0); g.lineTo(i*8+0.5,800); g.stroke();
+    g.beginPath(); g.moveTo(0,i*8+0.5); g.lineTo(800,i*8+0.5); g.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);
+  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(GRID/100,GRID/100);
+  tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+const ground=new THREE.Mesh(
+  new THREE.PlaneGeometry(GRID,GRID),
+  new THREE.MeshStandardMaterial({map:makeGridTexture(),roughness:1,metalness:0})
+);
+ground.rotation.x=-Math.PI/2;
+scene.add(ground);
+
+/* ---------------------------- муха ---------------------------- */
+const flyGroup=new THREE.Group();
+flyGroup.position.set(0,0.9,0);
+scene.add(flyGroup);
+
+const bodyMat=new THREE.MeshStandardMaterial({color:0x3b2a1a,roughness:0.72,metalness:0.18});
+const darkMat=new THREE.MeshStandardMaterial({color:0x241a10,roughness:0.9});
+
+const abdomen=new THREE.Mesh(new THREE.SphereGeometry(1.0,20,16),bodyMat);
+abdomen.scale.set(0.95,0.8,1.45); abdomen.position.set(0,-0.05,-1.5);
+flyGroup.add(abdomen);
+
+const thorax=new THREE.Mesh(new THREE.SphereGeometry(0.85,20,16),bodyMat);
+thorax.scale.set(1,0.95,1.15);
+flyGroup.add(thorax);
+
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.62,20,16),bodyMat);
+head.position.set(0,0.05,1.25);
+flyGroup.add(head);
+
+const eyeMat=new THREE.MeshStandardMaterial({color:0xcc2222,roughness:0.25,metalness:0.4,emissive:0x330000});
+[-1,1].forEach(s=>{
+  const e=new THREE.Mesh(new THREE.SphereGeometry(0.36,16,12),eyeMat);
+  e.position.set(s*0.42,0.18,1.45); e.scale.set(1,1.05,0.8);
+  flyGroup.add(e);
+});
+
+const wingMat=new THREE.MeshStandardMaterial({color:0xbfd8ff,transparent:true,opacity:0.26,
+  roughness:0.2,metalness:0.1,side:THREE.DoubleSide,depthWrite:false});
+const wings=[];
+[-1,1].forEach(s=>{
+  const pivot=new THREE.Group();
+  pivot.position.set(s*0.55,0.45,-0.3);
+  const w=new THREE.Mesh(new THREE.CircleGeometry(1.1,20),wingMat);
+  w.rotation.x=-Math.PI/2;
+  w.scale.set(0.5,1,1);
+  w.position.set(s*0.55,0,-0.9);
+  pivot.add(w);
+  pivot.rotation.y=s*0.16;
+  flyGroup.add(pivot);
+  wings.push(pivot);
+});
+
+const legs=[];
+const legMat=new THREE.MeshStandardMaterial({color:0x2a1f14,roughness:0.95});
+const legZ=[0.55,0.0,-0.55];
+for(let i=0;i<3;i++){
+  for(const s of [-1,1]){
+    const pivot=new THREE.Group();
+    pivot.position.set(s*0.45,-0.35,legZ[i]);
+    const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.035,1.0,6),legMat);
+    seg.position.y=-0.5;
+    pivot.add(seg);
+    pivot.rotation.z=s*0.55;
+    pivot.rotation.x=(i-1)*0.15;
+    flyGroup.add(pivot);
+    legs.push({pivot,s,i});
+  }
+}
+
+/* кольцо запаха (радиус 6 клеток) */
+const smellRing=new THREE.Mesh(
+  new THREE.RingGeometry(SMELL_R-0.09,SMELL_R,96),
+  new THREE.MeshBasicMaterial({color:0xffaa33,transparent:true,opacity:0.16,side:THREE.DoubleSide,depthWrite:false})
+);
+smellRing.rotation.x=-Math.PI/2;
+smellRing.position.y=-0.88;
+flyGroup.add(smellRing);
+
+/* конус зрения (15 клеток вперёд) */
+function makeVisionCone(){
+  const seg=32, verts=[];
+  for(let i=0;i<seg;i++){
+    const a0=-VISION_HALF+2*VISION_HALF*(i/seg);
+    const a1=-VISION_HALF+2*VISION_HALF*((i+1)/seg);
+    verts.push(0,0,0);
+    verts.push(Math.sin(a0)*VISION_DEPTH,0,Math.cos(a0)*VISION_DEPTH);
+    verts.push(Math.sin(a1)*VISION_DEPTH,0,Math.cos(a1)*VISION_DEPTH);
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  const m=new THREE.MeshBasicMaterial({color:0x5fb8ff,transparent:true,opacity:0.06,
+    side:THREE.DoubleSide,depthWrite:false});
+  return new THREE.Mesh(g,m);
+}
+const visionCone=makeVisionCone();
+visionCone.position.y=-0.87;
+flyGroup.add(visionCone);
+
+/* ---------------------------- говно ---------------------------- */
+const poopMat=new THREE.MeshStandardMaterial({color:0x6b4423,roughness:0.95,metalness:0.02});
+
+function addPoop(x,y){
+  const g=new THREE.Group();
+  for(let i=0;i<3;i++){
+    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.55-i*0.12,1),poopMat);
+    m.position.set(rnd(-0.22,0.22),0.22+i*0.32,rnd(-0.22,0.22));
+    m.rotation.set(rnd(0,6),rnd(0,6),rnd(0,6));
+    m.scale.set(1,0.72,1);
+    g.add(m);
+  }
+  g.position.set(x-500,0,y-500);
+  scene.add(g);
+  S.poops.push({x,y,mesh:g,hit:0});
+  S.stats.added++;
+}
+function removePoop(p){
+  scene.remove(p.mesh);
+  const i=S.poops.indexOf(p);
+  if(i>=0) S.poops.splice(i,1);
+}
+function clearPoops(){
+  for(const p of S.poops) scene.remove(p.mesh);
+  S.poops.length=0;
+}
+
+/* ============================ коннектом ============================ */
+const NET={
+  NGLOM:8, NKC:48,
+  Wkc:null, thr:0,
+  PN:new Float32Array(8),
+  kc:new Float32Array(48),
+  wMB:new Float32Array(48),
+  act:{ORN:0,PN:0,KC:0,MBON:0,DAN:0,LH:0,VIS:0,HUNGER:0,TURN:0,FWD:0,CAST:0,STOP:0},
+  DAN:0, MBON:0, LH:0, dwRate:0, kcOn:0
+};
+
+function netInit(){
+  const {NGLOM,NKC}=NET;
+  NET.Wkc=new Float32Array(NKC*NGLOM);
+  for(let i=0;i<NKC;i++){
+    const k=3+Math.floor(Math.random()*3);
+    const used=new Set();
+    for(let j=0;j<k;j++){
+      let g;
+      do{ g=Math.floor(Math.random()*NGLOM); } while(used.has(g));
+      used.add(g);
+      NET.Wkc[i*NGLOM+g]=0.35+Math.random()*0.65;
+    }
+  }
+  const sums=[];
+  for(let i=0;i<NKC;i++){
+    let s=0;
+    for(let g=0;g<NGLOM;g++) s+=NET.Wkc[i*NGLOM+g];
+    sums.push(s);
+  }
+  sums.sort((a,b)=>a-b);
+  NET.thr=sums[Math.floor(NKC*0.80)];
+  for(let i=0;i<NKC;i++) NET.wMB[i]=0.02+Math.random()*0.015;
+}
+netInit();
+
+function netMeanW(){
+  let s=0;
+  for(let i=0;i<NET.NKC;i++) s+=NET.wMB[i];
+  return s/NET.NKC;
+}
+
+function netStep(dt,s){
+  const {NGLOM,NKC}=NET;
+  const drive=sigmoid(7*(s.smellC-0.10));
+  for(let g=0;g<NGLOM;g++){
+    NET.PN[g]=drive*(0.55+0.45*Math.sin(g*2.1+0.7));
+  }
+
+  let kcOn=0;
+  for(let i=0;i<NKC;i++){
+    let sum=0;
+    for(let g=0;g<NGLOM;g++) sum+=NET.Wkc[i*NGLOM+g]*NET.PN[g];
+    const v=sigmoid(9*(sum-NET.thr));
+    NET.kc[i]=v;
+    kcOn+=v;
+  }
+  NET.kcOn=kcOn;
+
+  let mb=0;
+  for(let i=0;i<NKC;i++) mb+=NET.wMB[i]*NET.kc[i];
+  NET.MBON=clamp01(mb*0.18);
+  NET.LH=clamp01(s.smellC*0.9+s.visC*0.1);
+
+  NET.DAN=lerp(NET.DAN,s.reward,1-Math.exp(-dt*5));
+
+  let dw=0;
+  if(NET.DAN>0.01){
+    for(let i=0;i<NKC;i++){
+      if(NET.kc[i]>0.05){
+        const d=ETA*NET.kc[i]*NET.DAN*dt;
+        const nw=Math.min(1,NET.wMB[i]+d);
+        dw+=nw-NET.wMB[i];
+        NET.wMB[i]=nw;
+      }
+    }
+  }
+  NET.dwRate=lerp(NET.dwRate,dw/Math.max(dt,1e-4),0.15);
+
+  NET.act={
+    ORN:clamp01(s.smellC),
+    VIS:clamp01(s.visC),
+    HUNGER:clamp01(S.fly.hunger/100),
+    PN:drive,
+    KC:clamp01(kcOn/NKC*3),
+    MBON:NET.MBON,
+    DAN:NET.DAN,
+    LH:NET.LH,
+    TURN:clamp01(Math.abs(S.turnRate)/4),
+    FWD:clamp01(S.fly.v/3),
+    CAST:(S.mode==='каст'||S.mode==='спираль'||S.mode==='рывок')?1:0,
+    STOP:S.fly.v<0.3?1:0
+  };
+}
+
+/* ============================ сенсорика ============================ */
+function sense(F){
+  let smellC=0, bestS=null;
+  for(const p of S.poops){
+    const dx=p.x-F.x, dy=p.y-F.y;
+    const d=Math.hypot(dx,dy);
+    if(d<SMELL_R){
+      smellC+=Math.pow(1-d/SMELL_R,1.6);
+      if(!bestS||d<bestS.d) bestS={d,ang:Math.atan2(dx,dy)};
+    }
+  }
+  let bestV=null;
+  for(const p of S.poops){
+    const dx=p.x-F.x, dy=p.y-F.y;
+    const d=Math.hypot(dx,dy);
+    if(d<0.001||d>VISION_DEPTH) continue;
+    const ang=Math.atan2(dx,dy);
+    if(Math.abs(wrap(ang-F.h))<VISION_HALF){
+      if(!bestV||d<bestV.d) bestV={d,ang};
+    }
+  }
+  const reward=bestS?clamp01(1-bestS.d/2.2):0;
+  const visC=bestV?clamp01(1-bestV.d/VISION_DEPTH):0;
+  return { smellC:clamp01(smellC), bestS, bestV, visC, reward };
+}
+
+/* ============================ поведение ============================ */
+const STRAT_NAMES=['каст','спираль','рывок','блуждание'];
+
+function behave(dt,s){
+  const F=S.fly;
+  const mot=F.motivation;
+  let desired=F.h, speedTarget=0, mode='покой';
+
+  /* ест — стоит на месте и поглощает кучу */
+  if(S.eating){
+    F.v=lerp(F.v,0,1-Math.exp(-dt*12));
+    F.x=clamp(F.x+Math.sin(F.h)*F.v*dt,1,GRID-1);
+    F.y=clamp(F.y+Math.cos(F.h)*F.v*dt,1,GRID-1);
+    S.mode='ест';
+    S.turnRate=0;
+    return;
+  }
+
+  if(mot>0.02){
+    if(s.bestV){
+      desired=s.bestV.ang;
+      speedTarget=3.0*(0.35+0.65*mot);
+      mode='зрение';
+    } else if(s.bestS){
+      desired=s.bestS.ang+Math.sin(S.t*2.3)*0.35*(1-mot);
+      speedTarget=2.6*(0.35+0.65*mot);
+      mode='запах';
+    } else {
+      S.strat.t+=dt;
+      if(S.strat.t>S.strat.dur){
+        S.strat.t=0;
+        S.strat.kind=(S.strat.kind+1+Math.floor(rnd(0,2)))%4;
+        S.strat.dur=3+Math.random()*4;
+        S.strat.base=F.h+rnd(-Math.PI,Math.PI);
+      }
+      const t=S.strat.t;
+      switch(S.strat.kind){
+        case 0:
+          desired=S.strat.base+Math.sin(t*4.2)*0.95*(0.5+0.5*mot);
+          break;
+        case 1:
+          desired=S.strat.base+t*1.3;
+          break;
+        case 2:
+          if(Math.floor(t/0.45)!==Math.floor((t-dt)/0.45)) S.strat.base+=rnd(-1,1);
+          desired=S.strat.base;
+          break;
+        default:
+          desired=F.h+rnd(-1.4,1.4)*dt*6;
+      }
+      mode=STRAT_NAMES[S.strat.kind];
+      speedTarget=1.4+2.0*mot;
+    }
+  } else {
+    desired=F.h+Math.sin(S.t*0.8)*0.5;
+    speedTarget=0.35;
+    mode='покой';
+  }
+
+  const err=wrap(desired-F.h);
+  const turnRate=clamp(err*7,-5,5);
+  F.h=wrap(F.h+turnRate*dt);
+  F.v=lerp(F.v,speedTarget,1-Math.exp(-dt*4));
+  F.x=clamp(F.x+Math.sin(F.h)*F.v*dt,1,GRID-1);
+  F.y=clamp(F.y+Math.cos(F.h)*F.v*dt,1,GRID-1);
+
+  S.mode=mode;
+  S.turnRate=turnRate;
+}
+
+/* ============================ тик ============================ */
+function tick(dt){
+  const F=S.fly;
+  S.t+=dt;
+
+  F.hunger=Math.min(100,F.hunger+HUNGER_RATE*dt);
+
+  const s=sense(F);
+  S.sens=s;
+
+  /* ---- поедание: муха поглощает кучу, до которой дошла ---- */
+  let eatTarget=null, eatD=Infinity;
+  for(const p of S.poops){
+    const d=Math.hypot(p.x-F.x,p.y-F.y);
+    if(d<EAT_R && d<eatD){ eatD=d; eatTarget=p; }
+  }
+  S.eating=!!eatTarget;
+  if(eatTarget){
+    eatTarget.eat=(eatTarget.eat||0)+dt/EAT_TIME;
+    eatTarget.hit=1;
+    s.reward=Math.max(s.reward,0.9);
+    if(eatTarget.eat>=1){
+      removePoop(eatTarget);
+      F.hunger=Math.max(0,F.hunger-EAT_HUNGER);
+      S.stats.eaten++;
+      S.stats.found++;
+    }
+  }
+
+  netStep(dt,s);
+
+  F.learn=clamp01(netMeanW()/0.25);
+  F.motivation=clamp01(0.8*(F.hunger/100)+0.35*F.learn);
+
+  behave(dt,s);
+}
+
+/* ============================ взаимодействие ============================ */
+const raycaster=new THREE.Raycaster();
+const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const ndc=new THREE.Vector2();
+const hitV=new THREE.Vector3();
+
+function rayToGround(cx,cy){
+  ndc.x=(cx/window.innerWidth)*2-1;
+  ndc.y=-(cy/window.innerHeight)*2+1;
+  raycaster.setFromCamera(ndc,camera);
+  const hit=raycaster.ray.intersectPlane(groundPlane,hitV);
+  if(!hit) return null;
+  const x=hit.x+500, y=hit.z+500;
+  if(x<0||x>GRID||y<0||y>GRID) return null;
+  return {x,y};
+}
+
+function flyScreenPos(){
+  const v=new THREE.Vector3(S.fly.x-500,1,S.fly.y-500).project(camera);
+  return { x:(v.x*0.5+0.5)*window.innerWidth, y:(-v.y*0.5+0.5)*window.innerHeight };
+}
+
+let dragFly=false, downPos=null, moved=false;
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.button!==0) return;
+  const sp=flyScreenPos();
+  const dx=e.clientX-sp.x, dy=e.clientY-sp.y;
+  if(dx*dx+dy*dy<50*50){
+    dragFly=true;
+    controls.enabled=false;
+    try{ renderer.domElement.setPointerCapture(e.pointerId); }catch(_){}
+  } else {
+    downPos={x:e.clientX,y:e.clientY,t:performance.now()};
+    moved=false;
+  }
+});
+
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(dragFly){
+    const g=rayToGround(e.clientX,e.clientY);
+    if(g){ S.fly.x=g.x; S.fly.y=g.y; S.fly.v=0; }
+  } else if(downPos){
+    if(Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)>6) moved=true;
+  }
+});
+
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(e.button!==0) return;
+  if(dragFly){
+    dragFly=false;
+    controls.enabled=true;
+    return;
+  }
+  if(downPos && !moved && performance.now()-downPos.t<600){
+    const g=rayToGround(e.clientX,e.clientY);
+    if(g) addPoop(g.x,g.y);
+  }
+  downPos=null;
+});
+
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'){ e.preventDefault(); togglePause(); }
+  if(e.key==='c'||e.key==='C') clearPoops();
+});
+
+/* ============================ панель коннектома ============================ */
+const netCanvas=document.getElementById('netCanvas');
+const nctx=netCanvas.getContext('2d');
+const NW=netCanvas.width, NH=netCanvas.height;
+
+const NNODES=[
+  {id:'ORN',x:0.11,y:0.10,r:10},
+  {id:'VIS',x:0.11,y:0.30,r:10},
+  {id:'HUNGER',x:0.11,y:0.52,r:10},
+  {id:'PN',x:0.30,y:0.10,r:10},
+  {id:'LH',x:0.30,y:0.30,r:10},
+  {id:'KC',x:0.50,y:0.10,r:12},
+  {id:'MBON',x:0.50,y:0.30,r:12},
+  {id:'DAN',x:0.70,y:0.20,r:10},
+  {id:'TURN',x:0.70,y:0.50,r:10},
+  {id:'FWD',x:0.70,y:0.74,r:10},
+  {id:'CAST',x:0.89,y:0.74,r:9},
+  {id:'STOP',x:0.89,y:0.52,r:9}
+];
+const nodePos={};
+NNODES.forEach(n=>{ nodePos[n.id]={x:n.x*NW,y:n.y*NH}; });
+
+const NEDGES=[
+  ['ORN','PN',1],['PN','LH',1],['PN','KC',1],['KC','MBON',1],['DAN','MBON',1],
+  ['LH','TURN',1],['LH','FWD',1],['VIS','TURN',1],['VIS','FWD',1],
+  ['MBON','FWD',1],['MBON','TURN',1],['HUNGER','FWD',1],['HUNGER','TURN',1],
+  ['CAST','FWD',1],['STOP','FWD',-1]
+];
+const parts=new Map();
+NEDGES.forEach(e=>parts.set(e[0]+'>'+e[1],[]));
+
+function drawNet(dt){
+  nctx.clearRect(0,0,NW,NH);
+  const A=NET.act;
+
+  for(const [a,b,sign] of NEDGES){
+    const p1=nodePos[a], p2=nodePos[b];
+    const act=A[a]||0;
+    nctx.strokeStyle = sign>0
+      ? 'rgba(95,184,255,'+(0.14+0.5*act)+')'
+      : 'rgba(255,110,110,'+(0.14+0.5*act)+')';
+    nctx.lineWidth=1+2.4*act;
+    nctx.beginPath(); nctx.moveTo(p1.x,p1.y); nctx.lineTo(p2.x,p2.y); nctx.stroke();
+
+    const list=parts.get(a+'>'+b);
+    if(Math.random()<act*dt*8) list.push({t:0});
+    for(let i=list.length-1;i>=0;i--){
+      const p=list[i];
+      p.t+=dt*1.7;
+      if(p.t>1){ list.splice(i,1); continue; }
+      const x=lerp(p1.x,p2.x,p.t), y=lerp(p1.y,p2.y,p.t);
+      nctx.fillStyle='rgba(210,242,255,'+(0.95*(1-Math.abs(p.t-0.5)*0.7))+')';
+      nctx.beginPath(); nctx.arc(x,y,2.2,0,7); nctx.fill();
+    }
+  }
+
+  /* подсветка обучения на KC→MBON */
+  if(NET.dwRate>0.002){
+    const p1=nodePos.KC, p2=nodePos.MBON;
+    nctx.strokeStyle='rgba(111,224,138,'+clamp01(NET.dwRate*6)+')';
+    nctx.lineWidth=4;
+    nctx.beginPath(); nctx.moveTo(p1.x,p1.y); nctx.lineTo(p2.x,p2.y); nctx.stroke();
+  }
+
+  for(const n of NNODES){
+    const p=nodePos[n.id];
+    const a=A[n.id]||0;
+    const r=n.r*(0.85+0.35*a);
+    if(a>0.05){
+      const grd=nctx.createRadialGradient(p.x,p.y,r*0.5,p.x,p.y,r*2.4);
+      grd.addColorStop(0,'rgba(120,200,255,'+(0.35*a)+')');
+      grd.addColorStop(1,'rgba(120,200,255,0)');
+      nctx.fillStyle=grd;
+      nctx.beginPath(); nctx.arc(p.x,p.y,r*2.4,0,7); nctx.fill();
+    }
+    nctx.beginPath(); nctx.arc(p.x,p.y,r,0,7);
+    nctx.fillStyle='rgba('+Math.round(20+180*a)+','+Math.round(40+190*a)+','+Math.round(70+170*a)+',0.95)';
+    nctx.fill();
+    nctx.strokeStyle='rgba(140,200,255,0.55)';
+    nctx.lineWidth=1;
+    nctx.stroke();
+    nctx.fillStyle='#9fb9d8';
+    nctx.font='9px monospace';
+    nctx.textAlign='center';
+    nctx.fillText(n.id,p.x,p.y+r+11);
+  }
+}
+
+/* ============================ окно зрения ============================ */
+const vcan=document.getElementById('visionCanvas');
+const vctx=vcan.getContext('2d');
+const VW=vcan.width, VH=vcan.height;
+
+function drawVision(){
+  const F=S.fly;
+  vctx.clearRect(0,0,VW,VH);
+  const bg=vctx.createLinearGradient(0,0,0,VH);
+  bg.addColorStop(0,'#0a1420');
+  bg.addColorStop(1,'#04070c');
+  vctx.fillStyle=bg;
+  vctx.fillRect(0,0,VW,VH);
+
+  const cx=VW/2, yNear=VH-14, yFar=14;
+  const halfNear=VW*0.46, halfFar=VW*0.13;
+
+  vctx.beginPath();
+  vctx.moveTo(cx-halfNear,yNear);
+  vctx.lineTo(cx-halfFar,yFar);
+  vctx.lineTo(cx+halfFar,yFar);
+  vctx.lineTo(cx+halfNear,yNear);
+  vctx.closePath();
+  vctx.fillStyle='rgba(50,110,180,0.10)';
+  vctx.fill();
+  vctx.strokeStyle='rgba(90,160,240,0.45)';
+  vctx.lineWidth=1;
+  vctx.stroke();
+
+  for(let d=1;d<=15;d++){
+    const u=d/15;
+    const y=yNear+(yFar-yNear)*u;
+    const hw=halfNear+(halfFar-halfNear)*u;
+    vctx.beginPath(); vctx.moveTo(cx-hw,y); vctx.lineTo(cx+hw,y);
+    vctx.strokeStyle=d%5===0?'rgba(90,160,240,0.30)':'rgba(90,160,240,0.10)';
+    vctx.stroke();
+  }
+
+  let any=false;
+  for(const p of S.poops){
+    const dx=p.x-F.x, dy=p.y-F.y;
+    const fwd=dx*Math.sin(F.h)+dy*Math.cos(F.h);
+    const right=dx*Math.cos(F.h)-dy*Math.sin(F.h);
+    if(fwd<=0.4||fwd>15) continue;
+    if(Math.abs(right)>fwd*Math.tan(VISION_HALF)) continue;
+    any=true;
+    const u=fwd/15;
+    const y=yNear+(yFar-yNear)*u;
+    const x=cx+(right/fwd)*halfNear;
+    const r=Math.max(2.5,30/fwd);
+    const gr=vctx.createRadialGradient(x,y,0,x,y,r*2.2);
+    gr.addColorStop(0,'rgba(200,140,65,0.95)');
+    gr.addColorStop(0.5,'rgba(130,80,32,0.55)');
+    gr.addColorStop(1,'rgba(130,80,32,0)');
+    vctx.fillStyle=gr;
+    vctx.beginPath(); vctx.arc(x,y,r*2.2,0,7); vctx.fill();
+    vctx.fillStyle='#8a5a2b';
+    vctx.beginPath(); vctx.arc(x,y,r,0,7); vctx.fill();
+  }
+
+  vctx.fillStyle=any?'rgba(111,224,138,0.9)':'rgba(107,132,168,0.9)';
+  vctx.font='10px monospace';
+  vctx.textAlign='left';
+  vctx.fillText(any?'видит цель':'цели нет',10,16);
+}
+
+/* ============================ визуал ============================ */
+function updateVisuals(dt){
+  const F=S.fly;
+
+  flyGroup.position.set(F.x-500,0.9,F.y-500);
+  flyGroup.rotation.y=F.h;
+
+  const amp=clamp01(F.v/3);
+  const ph=S.t*14;
+  legs.forEach((l,i)=>{
+    l.pivot.rotation.x=(l.i-1)*0.15+Math.sin(ph+i*2.1+(l.s>0?0:Math.PI))*0.45*amp;
+  });
+  wings.forEach((w,i)=>{
+    w.rotation.z=(i?1:-1)*0.05*Math.sin(S.t*30)*amp;
+  });
+
+  smellRing.material.opacity=0.08+0.28*S.sens.smellC;
+  visionCone.material.opacity=0.05+0.14*S.sens.visC;
+
+  for(const p of S.poops){
+    if(p.eat>0){
+      p.mesh.scale.setScalar(Math.max(0.1,1-clamp01(p.eat)*0.92));
+    } else if(p.hit>0){
+      p.hit=Math.max(0,p.hit-dt*2);
+      const sc=1+0.35*p.hit;
+      p.mesh.scale.setScalar(sc);
+    }
+  }
+
+  if(S.follow){
+    const target=new THREE.Vector3(F.x-500,0,F.y-500);
+    const d=new THREE.Vector3().subVectors(target,controls.target).multiplyScalar(Math.min(1,dt*3));
+    controls.target.add(d);
+    camera.position.add(d);
+  }
+}
+
+/* ============================ HUD ============================ */
+const el=id=>document.getElementById(id);
+let hudTimer=0;
+
+function updateHud(dt){
+  hudTimer+=dt;
+  if(hudTimer<0.1) return;
+  hudTimer=0;
+
+  const F=S.fly;
+  el('bHunger').style.width=F.hunger.toFixed(0)+'%';
+  el('vHunger').textContent=F.hunger.toFixed(0)+'%';
+  el('bMot').style.width=(F.motivation*100).toFixed(0)+'%';
+  el('vMot').textContent=(F.motivation*100).toFixed(0)+'%';
+  el('bLearn').style.width=(F.learn*100).toFixed(0)+'%';
+  el('vLearn').textContent=(F.learn*100).toFixed(0)+'%';
+  el('vMode').textContent=S.mode;
+  el('vSmell').textContent=S.sens.smellC.toFixed(2);
+  el('vVis').textContent=S.sens.visC.toFixed(2);
+  el('vSpeed').textContent=F.v.toFixed(1)+' кл/с';
+  el('vEaten').textContent=S.stats.eaten;
+
+  el('bSmell').style.width=(S.sens.smellC*100).toFixed(0)+'%';
+  el('vSmell2').textContent=S.sens.smellC.toFixed(2);
+
+  el('vW').textContent=netMeanW().toFixed(3);
+  el('vDw').textContent=NET.dwRate.toFixed(3);
+}
+
+/* ============================ управление ============================ */
+function togglePause(){
+  S.paused=!S.paused;
+  el('btnPause').textContent=S.paused?'продолжить':'пауза';
+}
+el('btnPause').addEventListener('click',togglePause);
+el('btnSpeed').addEventListener('click',()=>{
+  S.speed=S.speed===1?2:(S.speed===2?4:1);
+  el('btnSpeed').textContent='×'+S.speed;
+});
+el('btnClear').addEventListener('click',clearPoops);
+el('btnFollow').addEventListener('click',()=>{
+  S.follow=!S.follow;
+  el('btnFollow').textContent=S.follow?'камера: следит':'камера: свободна';
+});
+
+/* загрузка реального JSON коннектома */
+el('btnLoad').addEventListener('click',()=>el('fileIn').click());
+el('fileIn').addEventListener('change',ev=>{
+  const f=ev.target.files[0];
+  if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{ loadConnectome(JSON.parse(r.result)); }
+    catch(err){ alert('Не удалось прочитать JSON: '+err.message); }
+  };
+  r.readAsText(f);
+});
+
+function loadConnectome(data){
+  if(!data||!Array.isArray(data.nodes)||!Array.isArray(data.edges)){
+    alert('Нужны поля nodes[] и edges[]');
+    return;
+  }
+  const typeOf=new Map();
+  for(const n of data.nodes) typeOf.set(n.id,n.type);
+
+  const agg=new Map();
+  let synapses=0;
+  for(const e of data.edges){
+    const a=typeOf.get(e.pre), b=typeOf.get(e.post);
+    if(!a||!b) continue;
+    const k=a+'>'+b;
+    const w=+e.weight||0;
+    agg.set(k,(agg.get(k)||0)+w);
+    synapses+=w;
+  }
+
+  const kcCount=data.nodes.filter(n=>n.type==='KC').length;
+  const kcMb=agg.get('KC>MBON')||0;
+  const perKC=kcCount>0?kcMb/kcCount:0;
+
+  /* нормируем средний вес KC→MBON в 0..0.45 */
+  const target=clamp01(perKC/40)*0.45;
+  for(let i=0;i<NET.NKC;i++){
+    NET.wMB[i]=Math.max(0.01,target*(0.8+Math.random()*0.4));
+  }
+
+  el('vSrc').textContent=(data.meta&&data.meta.dataset?data.meta.dataset:'JSON')+
+    ' · '+data.nodes.length+' нейр. · '+synapses+' син.';
+
+  console.log('MCNS загружен:',{neurons:data.nodes.length,synapses,kcMb,perKC});
+}
+
+/* ============================ старт ============================ */
+for(let i=0;i<4;i++){
+  addPoop(rnd(150,850),rnd(150,850));
+}
+
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+let last=performance.now();
+
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=(now-last)/1000;
+  last=now;
+  dt=Math.min(dt,0.05);
+
+  if(!S.paused){
+    const n=S.speed;
+    const sub=dt/n;
+    for(let i=0;i<n;i++) tick(sub);
+  }
+
+  updateVisuals(dt);
+  drawVision();
+  drawNet(dt);
+  updateHud(dt);
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
