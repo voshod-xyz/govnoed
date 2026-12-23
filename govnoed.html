@@ -3,49 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drosophila MaleCNS · симулятор поиска говна</title>
+<title>Drosophila MaleCNS · симулятор поиска говна v11</title>
 <style>
   :root{
-    --bg:#070a10; --panel:rgba(11,16,25,.86); --line:rgba(96,140,205,.28);
+    --bg:#070a10; --panel:rgba(11,16,25,.88); --line:rgba(96,140,205,.28);
     --txt:#c8dcf7; --dim:#6b84a8; --acc:#5fb8ff; --warn:#ffaa33; --good:#6fe08a;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
-    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
-  #view{position:fixed;inset:0;z-index:0}
-  .panel{position:fixed;z-index:10;background:var(--panel);border:1px solid var(--line);
-    border-radius:12px;padding:10px 12px;backdrop-filter:blur(10px);
-    box-shadow:0 8px 40px rgba(0,0,0,.55);user-select:none}
-  .ttl{font-size:11px;letter-spacing:.12em;color:#eaf3ff;font-weight:700;margin-bottom:2px}
-  .sub{color:var(--dim);font-size:10px;margin-bottom:8px}
-  .row{display:flex;align-items:center;gap:6px;margin:3px 0}
-  .lbl{width:74px;color:var(--dim);font-size:10px}
-  .val{width:44px;text-align:right;color:#eaf3ff;font-size:10px}
-  .bar{flex:1;height:8px;background:rgba(255,255,255,.07);border-radius:4px;overflow:hidden}
-  .bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .12s linear}
+  html,body{
+    margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px;
+  }
+  #view{position:fixed; inset:0; z-index:0}
+  .panel{
+    position:fixed; z-index:10; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:10px 12px; backdrop-filter:blur(10px);
+    box-shadow:0 8px 40px rgba(0,0,0,.55); user-select:none;
+  }
+  .ttl{font-size:11px; letter-spacing:.12em; color:#eaf3ff; font-weight:700; margin-bottom:2px}
+  .sub{color:var(--dim); font-size:10px; margin-bottom:8px}
+  .row{display:flex; align-items:center; gap:6px; margin:3px 0}
+  .lbl{width:78px; color:var(--dim); font-size:10px}
+  .val{width:46px; text-align:right; color:#eaf3ff; font-size:10px}
+  .bar{flex:1; height:8px; background:rgba(255,255,255,.07); border-radius:4px; overflow:hidden}
+  .bar i{display:block; height:100%; width:0; border-radius:4px; transition:width .12s linear}
   #bHunger{background:linear-gradient(90deg,#ff7a3d,#ffb347)}
   #bMot{background:linear-gradient(90deg,#3d8bff,#7ad4ff)}
   #bLearn{background:linear-gradient(90deg,#3ddc84,#a8ffd0)}
   #bSmell{background:linear-gradient(90deg,#8a5a2b,#d9a05b)}
-  .kv{display:flex;justify-content:space-between;margin:2px 0;font-size:10px;color:var(--dim)}
-  .kv b{color:#eaf3ff;font-weight:600}
-  .btn{background:rgba(95,184,255,.10);border:1px solid rgba(95,184,255,.35);color:#cfe6ff;
-    border-radius:8px;padding:6px 10px;font:inherit;font-size:10px;cursor:pointer;margin:2px}
+  .kv{display:flex; justify-content:space-between; margin:2px 0; font-size:10px; color:var(--dim)}
+  .kv b{color:#eaf3ff; font-weight:600}
+  .kv-grid{display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; margin-top:4px}
+  .btn{
+    background:rgba(95,184,255,.10); border:1px solid rgba(95,184,255,.35); color:#cfe6ff;
+    border-radius:8px; padding:6px 10px; font:inherit; font-size:10px; cursor:pointer; margin:2px;
+  }
   .btn:hover{background:rgba(95,184,255,.22)}
-  .hint{color:var(--dim);font-size:10px;line-height:1.5;margin-top:6px;max-width:330px}
-  #hud{top:12px;left:12px;width:290px}
-  #netPanel{top:12px;right:12px;width:364px}
-  #netPanel canvas{display:block;margin:4px 0 6px;border-radius:8px;background:rgba(6,10,16,.7)}
-  #visionPanel{bottom:12px;right:12px;width:284px}
-  #visionPanel canvas{display:block;margin:4px 0 6px;border-radius:8px}
-  #ctrl{bottom:12px;left:12px;width:360px}
+  .slider-row{
+    display:flex; align-items:center; gap:6px; margin:3px 0 5px; width:100%;
+  }
+  .slider-row label{color:var(--dim); font-size:10px; flex:0 0 auto; white-space:nowrap}
+  .slider-row input[type=range]{
+    flex:1 1 auto; min-width:0; width:100%; accent-color:var(--acc); cursor:pointer; height:4px;
+  }
+  .slider-row b{color:#eaf3ff; font-size:10px; flex:0 0 auto; min-width:34px; text-align:right; white-space:nowrap}
+  .hint{color:var(--dim); font-size:10px; line-height:1.5; margin-top:6px; max-width:340px}
+  #hud{top:12px; left:12px; width:286px}
+  #netPanel{top:12px; right:12px; width:436px}
+  #netPanel canvas{display:block; margin:4px 0 6px; border-radius:8px; background:rgba(5,9,15,.82); border:1px solid rgba(96,140,205,.18)}
+  #visionPanel{bottom:12px; right:12px; width:276px}
+  #visionPanel canvas{display:block; margin:4px 0 6px; border-radius:8px}
+  #ctrl{bottom:12px; left:12px; width:366px}
   details{margin-top:6px}
-  summary{cursor:pointer;color:var(--dim);font-size:10px}
-  pre{white-space:pre-wrap;font-size:9px;color:#8fa8c8;margin:6px 0 0;line-height:1.4}
-  @media (max-width:1100px){
-    #netPanel{width:300px} #netPanel canvas{width:276px;height:228px}
-    #visionPanel{width:230px} #visionPanel canvas{width:206px;height:160px}
-    #hud{width:250px} #ctrl{width:300px}
+  summary{cursor:pointer; color:var(--dim); font-size:10px}
+  pre{white-space:pre-wrap; font-size:9px; color:#8fa8c8; margin:6px 0 0; line-height:1.4}
+  @media (max-width:1180px){
+    #netPanel{width:356px} #netPanel canvas{width:332px; height:360px}
+    #visionPanel{width:224px} #visionPanel canvas{width:200px; height:146px}
+    #hud{width:248px} #ctrl{width:300px}
   }
 </style>
 </head>
@@ -53,8 +68,8 @@
 <div id="view"></div>
 
 <div class="panel" id="hud">
-  <div class="ttl">DROSOPHILA · MaleCNS v1.0</div>
-  <div class="sub">коннектом-симулятор поиска говна · поле 1000×1000 клеток по 1 см</div>
+  <div class="ttl">DROSOPHILA · MaleCNS v11.0</div>
+  <div class="sub">коннектом-симулятор · монотонное обучение · 1000×1000</div>
   <div class="row"><span class="lbl">голод</span><div class="bar"><i id="bHunger"></i></div><span class="val" id="vHunger">0%</span></div>
   <div class="row"><span class="lbl">мотивация</span><div class="bar"><i id="bMot"></i></div><span class="val" id="vMot">0%</span></div>
   <div class="row"><span class="lbl">обучение</span><div class="bar"><i id="bLearn"></i></div><span class="val" id="vLearn">0%</span></div>
@@ -63,40 +78,63 @@
   <div class="kv"><span>зрение (0–1)</span><b id="vVis">0.00</b></div>
   <div class="kv"><span>скорость</span><b id="vSpeed">0.0</b></div>
   <div class="kv"><span>съедено куч</span><b id="vEaten">0</b></div>
+  <div class="kv"><span>GPU</span><b id="vGpu">—</b></div>
 </div>
 
 <div class="panel" id="netPanel">
-  <div class="ttl">КОННЕКТОМ · в реальном времени</div>
-  <canvas id="netCanvas" width="340" height="280"></canvas>
-  <div class="kv"><span>средний вес KC→MBON</span><b id="vW">0.000</b></div>
-  <div class="kv"><span>Δw / с</span><b id="vDw">0.000</b></div>
-  <div class="kv"><span>источник связей</span><b id="vSrc">схема (не MCNS)</b></div>
+  <div class="ttl">КОННЕКТОМ</div>
+  <canvas id="netCanvas" width="412" height="420"></canvas>
+  <div class="kv-grid">
+    <div class="kv"><span>ср. вес KC→MBON</span><b id="vW">0.000</b></div>
+    <div class="kv"><span>Δw / с (≥0)</span><b id="vDw">+0.000</b></div>
+    <div class="kv"><span>мин / макс вес</span><b id="vWRange">0.00 / 0.00</b></div>
+    <div class="kv"><span>сильных (&gt;0.35)</span><b id="vWStrong">0%</b></div>
+    <div class="kv"><span>акт. KC / MBON</span><b id="vKcMb">0.00 / 0.00</b></div>
+    <div class="kv"><span>DAN (дофамин)</span><b id="vDan">0.00</b></div>
+  </div>
+  <div class="kv" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(96,140,205,.16)">
+    <span>источник связей</span><b id="vSrc">схема (не MCNS)</b>
+  </div>
 </div>
 
 <div class="panel" id="visionPanel">
-  <div class="ttl">ЗРЕНИЕ МУХИ · 15 клеток вперёд</div>
-  <canvas id="visionCanvas" width="260" height="200"></canvas>
+  <div class="ttl" id="visionTitle">ЗРЕНИЕ МУХИ · 18 клеток вперёд</div>
+  <canvas id="visionCanvas" width="252" height="168"></canvas>
+  <div class="slider-row">
+    <label for="rngVisDepth">зрение</label>
+    <input type="range" id="rngVisDepth" min="4" max="60" step="1" value="18">
+    <b id="vVisDepth">18</b>
+  </div>
+  <div class="slider-row">
+    <label for="rngVisAngle">угол</label>
+    <input type="range" id="rngVisAngle" min="15" max="120" step="1" value="53">
+    <b id="vVisAngle">53°</b>
+  </div>
+  <div class="slider-row">
+    <label for="rngSmellR">обоняние</label>
+    <input type="range" id="rngSmellR" min="4" max="45" step="1" value="14">
+    <b id="vSmellR">14</b>
+  </div>
   <div class="row"><span class="lbl">запах</span><div class="bar"><i id="bSmell"></i></div><span class="val" id="vSmell2">0.00</span></div>
 </div>
 
 <div class="panel" id="ctrl">
   <button class="btn" id="btnPause">пауза</button>
   <button class="btn" id="btnSpeed">×1</button>
+  <button class="btn" id="btnSeed">добавить 10 куч</button>
   <button class="btn" id="btnClear">очистить говно</button>
   <button class="btn" id="btnFollow">камера: следит</button>
   <button class="btn" id="btnLoad">загрузить MCNS.json</button>
   <input type="file" id="fileIn" accept="application/json,.json" hidden>
-  <div class="hint">ЛКМ по земле — добавить говно · тащить муху — переместить · ПКМ — вращать камеру · СКМ — сдвиг · колесо — зум · пробел — пауза</div>
+  <div class="hint">ЛКМ — добавить кучу · тащить муху — переместить · ПКМ — вращать · СКМ — сдвиг · колесо — зум · пробел — пауза</div>
   <details>
-    <summary>формат данных MCNS</summary>
+    <summary>формат MCNS.json</summary>
     <pre>{
   "meta": {"dataset":"MaleCNS v1.0 (MCNS)","neurons":166700,"synapses":6242118},
   "nodes": [{"id":"KC_1","type":"KC","name":"..."}],
   "edges": [{"pre":"KC_1","post":"MBON_1","weight":7}]
 }
-типы: ORN, PN, KC, MBON, DAN, LH, VIS, HUNGER, TURN, FWD, CAST, STOP
-загрузчик агрегирует синапсы по типам и подставляет реальные веса
-в пластичный слой KC→MBON (и в толщину рёбер на панели).</pre>
+типы: ORN, PN, KC, MBON, DAN, LH, VIS, HUNGER, TURN, FWD, CAST, STOP</pre>
   </details>
 </div>
 
@@ -113,809 +151,1793 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-/* ============================ утилиты ============================ */
-const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
-const clamp01=v=>v<0?0:(v>1?1:v);
-const lerp=(a,b,t)=>a+(b-a)*t;
-const rnd=(a=1,b)=>{ if(b===undefined){b=a;a=0;} return a+Math.random()*(b-a); };
-const wrap=a=>{ while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2; return a; };
-const sigmoid=x=>1/(1+Math.exp(-x));
+/* ============================================================
+   1. КОНСТАНТЫ И УТИЛИТЫ
+   ============================================================ */
+const CFG = {
+  GRID: 1000,
+  HALF_GRID: 500,
+  VISION_DEPTH: 18,
+  VISION_HALF: Math.PI / 3.4,
+  SMELL_R: 14,
+  HUNGER_RATE: 1.45,
+  ETA: 0.44,
+  EAT_R: 2.6,
+  EAT_TIME: 0.45,
+  EAT_HUNGER: 24,
+  FIXED_DT: 1 / 60,
+  MAX_POOPS: 2000,
+  CELL: 20,
+  TRAIL_MAX: 260,
+  NGLOM: 8,
+  NKC: 1024,
+  NOUT: 4,
+  NCTX: 4,
+  HIST_LEN: 140
+};
+const WOUT_W = CFG.NKC + CFG.NCTX + 1;
 
-/* ============================ константы ============================ */
-const GRID=1000;              // клеток
-const VISION_DEPTH=15;        // клеток вперёд
-const VISION_HALF=Math.PI/4;  // половина угла обзора
-const SMELL_R=6;              // радиус восприятия запаха
-const HUNGER_RATE=1.15;       // %/с
-const ETA=0.16;               // скорость обучения
-const EAT_R=1.7;              // радиус, на котором муха начинает есть
-const EAT_TIME=0.9;           // с — время поедания одной кучи
-const EAT_HUNGER=22;          // на сколько падает голод за одну кучу
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+const wrap = a => {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+};
+const sigmoid = x => 1 / (1 + Math.exp(-x));
+const el = id => document.getElementById(id);
 
-/* ============================ состояние ============================ */
-const S={
-  t:0, paused:false, speed:1, follow:true,
-  poops:[],
-  fly:{ x:500, y:500, h:0, v:0, hunger:0, motivation:0, learn:0 },
-  strat:{ t:0, dur:4, kind:0, base:0 },
-  mode:'покой',
-  turnRate:0,
-  sens:{ smellC:0, bestS:null, bestV:null, visC:0, reward:0 },
-  stats:{ found:0, added:0, eaten:0 },
-  eating:false
+/* ============================================================
+   2. СОСТОЯНИЕ СИМУЛЯЦИИ И ПРОСТРАНСТВЕННЫЙ ХЕШ
+   ============================================================ */
+const S = {
+  t: 0,
+  paused: false,
+  speed: 1,
+  follow: true,
+  poops: [],
+  hash: new Map(),
+  fly: { x: 500, y: 500, h: 0, v: 0, hunger: 38, motivation: 0.5, learn: 0, peakLearn: 0 },
+  mode: 'покой',
+  stratTimer: 0,
+  stratDur: 2.4,
+  stratKind: 'cast',
+  stratBase: 0,
+  turnRate: 0,
+  sens: { smellC: 0, bestS: null, bestV: null, visC: 0, reward: 0, grad: 0 },
+  smellHist: [],
+  stats: { added: 0, eaten: 0, expGain: 0 },
+  eating: false,
+  accum: 0,
+  lastReward: 0,
+  satiety: 0,
+  gpuReady: false,
+  memAng: 0,
+  memStrength: 0,
+  trail: [],
+  trailTimer: 0,
+  eatFlash: 0,
+  groomTimer: 0,
+  groomCooldown: 4.5,
+  groomPhase: 0
 };
 
-/* ============================ three.js ============================ */
-const host=document.getElementById('view');
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.setSize(window.innerWidth,window.innerHeight);
-host.appendChild(renderer.domElement);
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x070a10);
-scene.fog=new THREE.FogExp2(0x070a10,0.0013);
-
-const camera=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.3,4000);
-camera.position.set(0,170,210);
-
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,0,0);
-controls.enableDamping=true;
-controls.dampingFactor=0.08;
-controls.maxPolarAngle=Math.PI/2-0.03;
-controls.minDistance=2;
-controls.maxDistance=1300;
-controls.mouseButtons={ LEFT:null, MIDDLE:THREE.MOUSE.PAN, RIGHT:THREE.MOUSE.ROTATE };
-controls.touches={ ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.DOLLY_PAN };
-
-scene.add(new THREE.HemisphereLight(0x9fc4ff,0x121820,1.15));
-const dirLight=new THREE.DirectionalLight(0xffffff,1.5);
-dirLight.position.set(140,320,90);
-scene.add(dirLight);
-
-/* ---------------------------- земля ---------------------------- */
-function makeGridTexture(){
-  const c=document.createElement('canvas'); c.width=c.height=800;
-  const g=c.getContext('2d');
-  g.fillStyle='#0d121a'; g.fillRect(0,0,800,800);
-  for(let i=0;i<=100;i++){
-    const major=(i%10===0);
-    g.strokeStyle=major?'rgba(96,140,205,0.45)':'rgba(58,84,120,0.30)';
-    g.lineWidth=major?1.6:0.7;
-    g.beginPath(); g.moveTo(i*8+0.5,0); g.lineTo(i*8+0.5,800); g.stroke();
-    g.beginPath(); g.moveTo(0,i*8+0.5); g.lineTo(800,i*8+0.5); g.stroke();
+const Hash = {
+  key: (cx, cy) => `${cx},${cy}`,
+  add(p) {
+    const k = this.key(Math.floor(p.x / CFG.CELL), Math.floor(p.y / CFG.CELL));
+    let arr = S.hash.get(k);
+    if (!arr) { arr = []; S.hash.set(k, arr); }
+    arr.push(p);
+  },
+  remove(p) {
+    const k = this.key(Math.floor(p.x / CFG.CELL), Math.floor(p.y / CFG.CELL));
+    const arr = S.hash.get(k);
+    if (!arr) return;
+    const i = arr.indexOf(p);
+    if (i >= 0) arr.splice(i, 1);
+    if (arr.length === 0) S.hash.delete(k);
+  },
+  clear() { S.hash.clear(); },
+  query(x, y, r) {
+    const cx0 = Math.floor((x - r) / CFG.CELL);
+    const cx1 = Math.floor((x + r) / CFG.CELL);
+    const cy0 = Math.floor((y - r) / CFG.CELL);
+    const cy1 = Math.floor((y + r) / CFG.CELL);
+    const out = [];
+    for (let cx = cx0; cx <= cx1; cx++) {
+      for (let cy = cy0; cy <= cy1; cy++) {
+        const arr = S.hash.get(this.key(cx, cy));
+        if (arr) for (const p of arr) out.push(p);
+      }
+    }
+    return out;
   }
-  const tex=new THREE.CanvasTexture(c);
-  tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
-  tex.repeat.set(GRID/100,GRID/100);
-  tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+};
+
+/* ============================================================
+   3. THREE.JS СЦЕНА, ДЕТАЛЬНАЯ МУХА, КУЧИ И КОНУС ЗРЕНИЯ
+   ============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+el('view').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070a10);
+scene.fog = new THREE.FogExp2(0x070a10, 0.0011);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.3, 4000);
+camera.position.set(0, 120, 155);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+controls.minDistance = 2;
+controls.maxDistance = 1300;
+controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+
+scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x121820, 1.25));
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.65);
+dirLight.position.set(140, 320, 90);
+scene.add(dirLight);
+const rimLight = new THREE.DirectionalLight(0x88b8ff, 0.55);
+rimLight.position.set(-120, 90, -140);
+scene.add(rimLight);
+
+function makeGridTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 800;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0d121a';
+  g.fillRect(0, 0, 800, 800);
+  for (let i = 0; i <= 100; i++) {
+    const major = i % 10 === 0;
+    g.strokeStyle = major ? 'rgba(96,140,205,0.45)' : 'rgba(58,84,120,0.30)';
+    g.lineWidth = major ? 1.6 : 0.7;
+    g.beginPath(); g.moveTo(i * 8 + 0.5, 0); g.lineTo(i * 8 + 0.5, 800); g.stroke();
+    g.beginPath(); g.moveTo(0, i * 8 + 0.5); g.lineTo(800, i * 8 + 0.5); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(CFG.GRID / 100, CFG.GRID / 100);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return tex;
 }
-const ground=new THREE.Mesh(
-  new THREE.PlaneGeometry(GRID,GRID),
-  new THREE.MeshStandardMaterial({map:makeGridTexture(),roughness:1,metalness:0})
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(CFG.GRID, CFG.GRID),
+  new THREE.MeshStandardMaterial({ map: makeGridTexture(), roughness: 1, metalness: 0 })
 );
-ground.rotation.x=-Math.PI/2;
+ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-/* ---------------------------- муха ---------------------------- */
-const flyGroup=new THREE.Group();
-flyGroup.position.set(0,0.9,0);
+const trailPos = new Float32Array(CFG.TRAIL_MAX * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setDrawRange(0, 0);
+const trailLine = new THREE.Line(
+  trailGeo,
+  new THREE.LineBasicMaterial({ color: 0x6fe08a, transparent: true, opacity: 0.55 })
+);
+trailLine.frustumCulled = false;
+scene.add(trailLine);
+
+// --- Детальная 3D-модель дрозофилы ---
+const flyGroup = new THREE.Group();
+flyGroup.position.set(0, 1.05, 0);
 scene.add(flyGroup);
 
-const bodyMat=new THREE.MeshStandardMaterial({color:0x3b2a1a,roughness:0.72,metalness:0.18});
-const darkMat=new THREE.MeshStandardMaterial({color:0x241a10,roughness:0.9});
+const chitinDarkMat = new THREE.MeshStandardMaterial({ color: 0x2f1e10, roughness: 0.52, metalness: 0.25 });
+const thoraxMat = new THREE.MeshStandardMaterial({ color: 0x5c3c1e, roughness: 0.58, metalness: 0.16 });
+const stripeMat = new THREE.MeshStandardMaterial({ color: 0x1b1108, roughness: 0.72, metalness: 0.1 });
+const bristleMat = new THREE.MeshStandardMaterial({ color: 0x140d07, roughness: 0.9 });
 
-const abdomen=new THREE.Mesh(new THREE.SphereGeometry(1.0,20,16),bodyMat);
-abdomen.scale.set(0.95,0.8,1.45); abdomen.position.set(0,-0.05,-1.5);
-flyGroup.add(abdomen);
-
-const thorax=new THREE.Mesh(new THREE.SphereGeometry(0.85,20,16),bodyMat);
-thorax.scale.set(1,0.95,1.15);
+const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.86, 28, 22), thoraxMat);
+thorax.scale.set(1.02, 0.98, 1.24);
 flyGroup.add(thorax);
 
-const head=new THREE.Mesh(new THREE.SphereGeometry(0.62,20,16),bodyMat);
-head.position.set(0,0.05,1.25);
-flyGroup.add(head);
+const scutellum = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 16), chitinDarkMat);
+scutellum.scale.set(1.05, 0.72, 0.85);
+scutellum.position.set(0, 0.12, -0.95);
+flyGroup.add(scutellum);
 
-const eyeMat=new THREE.MeshStandardMaterial({color:0xcc2222,roughness:0.25,metalness:0.4,emissive:0x330000});
-[-1,1].forEach(s=>{
-  const e=new THREE.Mesh(new THREE.SphereGeometry(0.36,16,12),eyeMat);
-  e.position.set(s*0.42,0.18,1.45); e.scale.set(1,1.05,0.8);
-  flyGroup.add(e);
+const abdomenPivot = new THREE.Group();
+abdomenPivot.position.set(0, -0.06, -0.98);
+flyGroup.add(abdomenPivot);
+
+[
+  { z: -0.45, r: 0.82, sy: 0.78 },
+  { z: -1.05, r: 0.96, sy: 0.82 },
+  { z: -1.68, r: 0.84, sy: 0.76 },
+  { z: -2.22, r: 0.52, sy: 0.65 }
+].forEach((seg, idx) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(seg.r, 24, 18), idx % 2 === 0 ? chitinDarkMat : stripeMat);
+  m.scale.set(1.04, seg.sy, 0.72);
+  m.position.set(0, -0.04, seg.z);
+  abdomenPivot.add(m);
 });
 
-const wingMat=new THREE.MeshStandardMaterial({color:0xbfd8ff,transparent:true,opacity:0.26,
-  roughness:0.2,metalness:0.1,side:THREE.DoubleSide,depthWrite:false});
-const wings=[];
-[-1,1].forEach(s=>{
-  const pivot=new THREE.Group();
-  pivot.position.set(s*0.55,0.45,-0.3);
-  const w=new THREE.Mesh(new THREE.CircleGeometry(1.1,20),wingMat);
-  w.rotation.x=-Math.PI/2;
-  w.scale.set(0.5,1,1);
-  w.position.set(s*0.55,0,-0.9);
-  pivot.add(w);
-  pivot.rotation.y=s*0.16;
+const headGroup = new THREE.Group();
+headGroup.position.set(0, 0.08, 1.18);
+flyGroup.add(headGroup);
+
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.60, 24, 20), thoraxMat);
+head.scale.set(1.14, 0.92, 0.88);
+headGroup.add(head);
+
+const eyeMat = new THREE.MeshStandardMaterial({
+  color: 0xb81818, roughness: 0.18, metalness: 0.35,
+  emissive: 0x3b0505, emissiveIntensity: 0.7
+});
+for (const s of [-1, 1]) {
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.39, 22, 18), eyeMat);
+  eye.position.set(s * 0.46, 0.08, 0.14);
+  eye.scale.set(0.76, 1.08, 0.95);
+  headGroup.add(eye);
+
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.34, 8), bristleMat);
+  ant.rotation.x = Math.PI * 0.45;
+  ant.position.set(s * 0.12, -0.04, 0.58);
+  headGroup.add(ant);
+}
+
+const proboscis = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 12), chitinDarkMat);
+proboscis.rotation.x = Math.PI * 0.78;
+proboscis.position.set(0, -0.34, 0.35);
+headGroup.add(proboscis);
+
+const wingMat = new THREE.MeshStandardMaterial({
+  color: 0xd6e8ff, transparent: true, opacity: 0.26,
+  roughness: 0.15, metalness: 0.08, side: THREE.DoubleSide, depthWrite: false
+});
+const veinMat = new THREE.MeshBasicMaterial({ color: 0x9bb8dc, transparent: true, opacity: 0.45 });
+const wings = [];
+for (const s of [-1, 1]) {
+  const pivot = new THREE.Group();
+  pivot.position.set(s * 0.52, 0.56, -0.18);
+
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(s * 0.9, 0.5, s * 2.5, 0.35, s * 2.85, -0.55);
+  shape.bezierCurveTo(s * 2.6, -1.35, s * 1.1, -1.25, 0, -0.45);
+  shape.closePath();
+
+  const wGeo = new THREE.ShapeGeometry(shape, 24);
+  wGeo.rotateX(Math.PI / 2);
+  pivot.add(new THREE.Mesh(wGeo, wingMat));
+
+  const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.3, 6), veinMat);
+  vein.rotation.z = Math.PI / 2;
+  vein.rotation.y = -s * 0.18;
+  vein.position.set(s * 1.15, 0.01, -0.25);
+  pivot.add(vein);
+
+  pivot.rotation.y = s * 0.22;
   flyGroup.add(pivot);
-  wings.push(pivot);
-});
+  wings.push({ pivot, s });
+}
 
-const legs=[];
-const legMat=new THREE.MeshStandardMaterial({color:0x2a1f14,roughness:0.95});
-const legZ=[0.55,0.0,-0.55];
-for(let i=0;i<3;i++){
-  for(const s of [-1,1]){
-    const pivot=new THREE.Group();
-    pivot.position.set(s*0.45,-0.35,legZ[i]);
-    const seg=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.035,1.0,6),legMat);
-    seg.position.y=-0.5;
-    pivot.add(seg);
-    pivot.rotation.z=s*0.55;
-    pivot.rotation.x=(i-1)*0.15;
-    flyGroup.add(pivot);
-    legs.push({pivot,s,i});
+const legs = [];
+const legCfg = [
+  { z: 0.62,  hipLen: 0.62, shinLen: 0.72, baseRotX: 0.35,  spreadZ: 0.78 },
+  { z: 0.02,  hipLen: 0.68, shinLen: 0.82, baseRotX: 0.0,   spreadZ: 0.95 },
+  { z: -0.62, hipLen: 0.74, shinLen: 0.94, baseRotX: -0.42, spreadZ: 0.88 }
+];
+for (let i = 0; i < 3; i++) {
+  const c = legCfg[i];
+  for (const s of [-1, 1]) {
+    const hipPivot = new THREE.Group();
+    hipPivot.position.set(s * 0.48, -0.36, c.z);
+
+    const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.052, c.hipLen, 8), chitinDarkMat);
+    femur.position.y = -c.hipLen * 0.5;
+    hipPivot.add(femur);
+
+    const kneePivot = new THREE.Group();
+    kneePivot.position.y = -c.hipLen;
+    hipPivot.add(kneePivot);
+
+    const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.028, c.shinLen, 8), bristleMat);
+    tibia.position.y = -c.shinLen * 0.5;
+    kneePivot.add(tibia);
+
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), bristleMat);
+    foot.position.y = -c.shinLen;
+    kneePivot.add(foot);
+
+    hipPivot.rotation.z = s * c.spreadZ;
+    hipPivot.rotation.x = c.baseRotX;
+    kneePivot.rotation.z = -s * 0.45;
+
+    flyGroup.add(hipPivot);
+    legs.push({ hipPivot, kneePivot, s, i, baseRotX: c.baseRotX, spreadZ: c.spreadZ });
   }
 }
 
-/* кольцо запаха (радиус 6 клеток) */
-const smellRing=new THREE.Mesh(
-  new THREE.RingGeometry(SMELL_R-0.09,SMELL_R,96),
-  new THREE.MeshBasicMaterial({color:0xffaa33,transparent:true,opacity:0.16,side:THREE.DoubleSide,depthWrite:false})
+function buildSmellRingGeometry(r) {
+  const g = new THREE.RingGeometry(Math.max(0.2, r - 0.16), r, 96);
+  // RingGeometry лежит в XY; после rotateX(-PI/2) его нормаль смотрит вверх (+Y), т.е. плоскость кольца горизонтальна (XZ)
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+const smellRing = new THREE.Mesh(
+  buildSmellRingGeometry(CFG.SMELL_R),
+  new THREE.MeshBasicMaterial({ color: 0xffaa33, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
 );
-smellRing.rotation.x=-Math.PI/2;
-smellRing.position.y=-0.88;
+smellRing.position.y = -0.96;
 flyGroup.add(smellRing);
 
-/* конус зрения (15 клеток вперёд) */
-function makeVisionCone(){
-  const seg=32, verts=[];
-  for(let i=0;i<seg;i++){
-    const a0=-VISION_HALF+2*VISION_HALF*(i/seg);
-    const a1=-VISION_HALF+2*VISION_HALF*((i+1)/seg);
-    verts.push(0,0,0);
-    verts.push(Math.sin(a0)*VISION_DEPTH,0,Math.cos(a0)*VISION_DEPTH);
-    verts.push(Math.sin(a1)*VISION_DEPTH,0,Math.cos(a1)*VISION_DEPTH);
+function buildVisionConeGeometry(depth, halfAngle) {
+  const seg = 36;
+  const verts = [];
+  for (let i = 0; i < seg; i++) {
+    const a0 = -halfAngle + 2 * halfAngle * (i / seg);
+    const a1 = -halfAngle + 2 * halfAngle * ((i + 1) / seg);
+    verts.push(0, 0, 0);
+    verts.push(Math.sin(a0) * depth, 0, Math.cos(a0) * depth);
+    verts.push(Math.sin(a1) * depth, 0, Math.cos(a1) * depth);
   }
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-  const m=new THREE.MeshBasicMaterial({color:0x5fb8ff,transparent:true,opacity:0.06,
-    side:THREE.DoubleSide,depthWrite:false});
-  return new THREE.Mesh(g,m);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  return g;
 }
-const visionCone=makeVisionCone();
-visionCone.position.y=-0.87;
+
+const visionCone = new THREE.Mesh(
+  buildVisionConeGeometry(CFG.VISION_DEPTH, CFG.VISION_HALF),
+  new THREE.MeshBasicMaterial({ color: 0x5fb8ff, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false })
+);
+visionCone.position.y = -1.02;
 flyGroup.add(visionCone);
 
-/* ---------------------------- говно ---------------------------- */
-const poopMat=new THREE.MeshStandardMaterial({color:0x6b4423,roughness:0.95,metalness:0.02});
+function rebuildVisionCone() {
+  const old = visionCone.geometry;
+  visionCone.geometry = buildVisionConeGeometry(CFG.VISION_DEPTH, CFG.VISION_HALF);
+  old.dispose();
+  el('visionTitle').textContent = `ЗРЕНИЕ МУХИ · ${CFG.VISION_DEPTH} клеток вперёд`;
+}
 
-function addPoop(x,y){
-  const g=new THREE.Group();
-  for(let i=0;i<3;i++){
-    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.55-i*0.12,1),poopMat);
-    m.position.set(rnd(-0.22,0.22),0.22+i*0.32,rnd(-0.22,0.22));
-    m.rotation.set(rnd(0,6),rnd(0,6),rnd(0,6));
-    m.scale.set(1,0.72,1);
-    g.add(m);
+function rebuildSmellRing() {
+  const old = smellRing.geometry;
+  smellRing.geometry = buildSmellRingGeometry(CFG.SMELL_R);
+  old.dispose();
+}
+
+// --- Детализированные кучи ---
+function makePoopGeometry() {
+  const geo = new THREE.IcosahedronGeometry(1.18, 3);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const n1 = Math.sin(v.x * 3.7 + v.y * 2.1) * Math.cos(v.z * 4.1);
+    const n2 = Math.sin(v.x * 7.3 - v.z * 5.9) * 0.14;
+    const lobe = v.y > 0 ? 1.18 : 0.45;
+    v.multiplyScalar(1.0 + n1 * 0.22 + n2);
+    v.y *= lobe;
+    pos.setXYZ(i, v.x, v.y, v.z);
   }
-  g.position.set(x-500,0,y-500);
-  scene.add(g);
-  S.poops.push({x,y,mesh:g,hit:0});
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const poopGeo = makePoopGeometry();
+const poopMat = new THREE.MeshStandardMaterial({ color: 0x5a3618, roughness: 0.92, metalness: 0.03 });
+const poopInst = new THREE.InstancedMesh(poopGeo, poopMat, CFG.MAX_POOPS);
+poopInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+poopInst.count = 0;
+poopInst.frustumCulled = false;
+scene.add(poopInst);
+
+const glowGeo = new THREE.PlaneGeometry(CFG.SMELL_R * 2, CFG.SMELL_R * 2);
+glowGeo.rotateX(-Math.PI / 2);
+const glowMat = new THREE.ShaderMaterial({
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * viewMatrix * worldPos;
+    }
+  `,
+  fragmentShader: `
+    precision highp float;
+    varying vec2 vUv;
+    void main() {
+      float r = length(vUv - 0.5) * 2.0;
+      if (r >= 1.0) discard;
+      float falloff = pow(1.0 - r, 1.85);
+      vec3 col = mix(vec3(0.45, 0.25, 0.09), vec3(1.0, 0.72, 0.30), falloff);
+      gl_FragColor = vec4(col, falloff * 0.52);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+const poopGlowInst = new THREE.InstancedMesh(glowGeo, glowMat, CFG.MAX_POOPS);
+poopGlowInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+poopGlowInst.count = 0;
+poopGlowInst.frustumCulled = false;
+poopGlowInst.renderOrder = 2;
+scene.add(poopGlowInst);
+
+const dummyPoop = new THREE.Object3D();
+const dummyGlow = new THREE.Object3D();
+
+function syncPoopInstance(idx, p) {
+  const wx = p.x - CFG.HALF_GRID;
+  const wz = p.y - CFG.HALF_GRID;
+  const sc = p.scale;
+
+  dummyPoop.position.set(wx, 0.45 * sc, wz);
+  dummyPoop.rotation.set(p.rx, p.ry, p.rz);
+  dummyPoop.scale.set(sc * 1.15, sc * 0.92, sc * 1.15);
+  dummyPoop.updateMatrix();
+  poopInst.setMatrixAt(idx, dummyPoop.matrix);
+
+  dummyGlow.position.set(wx, 0.05, wz);
+  dummyGlow.rotation.set(0, 0, 0);
+  dummyGlow.scale.set(sc, 1, sc);
+  dummyGlow.updateMatrix();
+  poopGlowInst.setMatrixAt(idx, dummyGlow.matrix);
+}
+
+function flushPoopMatrices() {
+  poopInst.count = S.poops.length;
+  poopGlowInst.count = S.poops.length;
+  poopInst.instanceMatrix.needsUpdate = true;
+  poopGlowInst.instanceMatrix.needsUpdate = true;
+}
+
+function addPoop(x, y) {
+  if (S.poops.length >= CFG.MAX_POOPS) return;
+  const p = {
+    x, y,
+    idx: S.poops.length,
+    eat: 0, hit: 0, scale: 1.25,
+    rx: rnd(0, Math.PI * 2), ry: rnd(0, Math.PI * 2), rz: rnd(0, Math.PI * 2)
+  };
+  S.poops.push(p);
+  Hash.add(p);
+  syncPoopInstance(p.idx, p);
+  flushPoopMatrices();
   S.stats.added++;
 }
-function removePoop(p){
-  scene.remove(p.mesh);
-  const i=S.poops.indexOf(p);
-  if(i>=0) S.poops.splice(i,1);
-}
-function clearPoops(){
-  for(const p of S.poops) scene.remove(p.mesh);
-  S.poops.length=0;
+
+function removePoop(p) {
+  const i = S.poops.indexOf(p);
+  if (i < 0) return;
+  const last = S.poops.length - 1;
+  Hash.remove(p);
+  if (i !== last) {
+    const lp = S.poops[last];
+    S.poops[i] = lp;
+    lp.idx = i;
+    syncPoopInstance(i, lp);
+  }
+  S.poops.pop();
+  flushPoopMatrices();
 }
 
-/* ============================ коннектом ============================ */
-const NET={
-  NGLOM:8, NKC:48,
-  Wkc:null, thr:0,
-  PN:new Float32Array(8),
-  kc:new Float32Array(48),
-  wMB:new Float32Array(48),
-  act:{ORN:0,PN:0,KC:0,MBON:0,DAN:0,LH:0,VIS:0,HUNGER:0,TURN:0,FWD:0,CAST:0,STOP:0},
-  DAN:0, MBON:0, LH:0, dwRate:0, kcOn:0
+function clearPoops() {
+  S.poops.length = 0;
+  Hash.clear();
+  flushPoopMatrices();
+}
+
+/* ============================================================
+   4. GPU КОННЕКТОМ + ЖИВОЙ СНИМОК ВСЕХ 1024 СИНАПСОВ KC -> MBON
+   ============================================================ */
+const QV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
+
+const GPU = {
+  ready: false,
+  rtKC: null, rtMBON: null, rtOut: null,
+  rtWMB_A: null, rtWMB_B: null,
+  texPN: null, texWkc: null, texWout: null,
+  matKC: null, matMBON: null, matPlast: null, matOut: null, matCopy: null,
+  wmbCurrent: null, wmbNext: null,
+  quadScene: new THREE.Scene(),
+  quadCam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+  quad: null,
+  readOut: new Float32Array(CFG.NOUT * 4),
+  readMB: new Float32Array(4),
+  readWMB: new Float32Array(CFG.NKC * 4),
+  readKC: new Float32Array(CFG.NKC * 4),
+  wmbSnap: new Float32Array(CFG.NKC),
+  kcSnap: new Float32Array(CFG.NKC),
+  dwSnap: new Float32Array(CFG.NKC),
+  params: {
+    dan: { value: 0 },
+    eta: { value: CFG.ETA },
+    dt: { value: CFG.FIXED_DT },
+    thr: { value: 0 },
+    ctx: { value: new THREE.Vector4(0, 0, 0, 0) },
+    kcDim: { value: CFG.NKC },
+    glowDim: { value: CFG.NGLOM },
+    outDim: { value: CFG.NOUT }
+  },
+  meanW: 0, minW: 0, maxW: 0, strongFrac: 0, meanKC: 0, mb: 0,
+  out: new Float32Array(CFG.NOUT),
+  lastSnapRead: -1,
+  outFresh: false
 };
 
-function netInit(){
-  const {NGLOM,NKC}=NET;
-  NET.Wkc=new Float32Array(NKC*NGLOM);
-  for(let i=0;i<NKC;i++){
-    const k=3+Math.floor(Math.random()*3);
-    const used=new Set();
-    for(let j=0;j<k;j++){
+const NET = {
+  act: { ORN: 0, PN: 0, KC: 0, MBON: 0, DAN: 0, LH: 0, VIS: 0, HUNGER: 0, TURN: 0, FWD: 0, CAST: 0, STOP: 0 },
+  DAN: 0, MBON: 0, dwRate: 0, kcOn: 0, wMean: 0,
+  out: new Float32Array(CFG.NOUT),
+  hist: [],
+  histTimer: 0
+};
+
+function makeDataTex(data, w, h, format = THREE.RedFormat) {
+  const t = new THREE.DataTexture(data, w, h, format, THREE.FloatType);
+  t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+function makeRT(w, h) {
+  return new THREE.WebGLRenderTarget(w, h, {
+    format: THREE.RedFormat, type: THREE.FloatType,
+    minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+    depthBuffer: false, stencilBuffer: false
+  });
+}
+
+function renderPass(mat, target) {
+  const old = renderer.getRenderTarget();
+  GPU.quad.material = mat;
+  renderer.setRenderTarget(target);
+  renderer.render(GPU.quadScene, GPU.quadCam);
+  renderer.setRenderTarget(old);
+}
+
+function initGPU() {
+  const gl = renderer.getContext();
+  const isWebGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  if (!isWebGL2 || !gl.getExtension('EXT_color_buffer_float')) {
+    el('vGpu').textContent = 'CPU fallback';
+    return;
+  }
+
+  const wkcData = new Float32Array(CFG.NKC * CFG.NGLOM);
+  for (let i = 0; i < CFG.NKC; i++) {
+    const k = 3 + Math.floor(Math.random() * 3);
+    const used = new Set();
+    for (let j = 0; j < k; j++) {
       let g;
-      do{ g=Math.floor(Math.random()*NGLOM); } while(used.has(g));
+      do { g = Math.floor(Math.random() * CFG.NGLOM); } while (used.has(g));
       used.add(g);
-      NET.Wkc[i*NGLOM+g]=0.35+Math.random()*0.65;
+      wkcData[i * CFG.NGLOM + g] = 0.35 + Math.random() * 0.65;
     }
   }
-  const sums=[];
-  for(let i=0;i<NKC;i++){
-    let s=0;
-    for(let g=0;g<NGLOM;g++) s+=NET.Wkc[i*NGLOM+g];
+  const sums = [];
+  for (let i = 0; i < CFG.NKC; i++) {
+    let s = 0;
+    for (let g = 0; g < CFG.NGLOM; g++) s += wkcData[i * CFG.NGLOM + g];
     sums.push(s);
   }
-  sums.sort((a,b)=>a-b);
-  NET.thr=sums[Math.floor(NKC*0.80)];
-  for(let i=0;i<NKC;i++) NET.wMB[i]=0.02+Math.random()*0.015;
-}
-netInit();
+  sums.sort((a, b) => a - b);
+  GPU.params.thr.value = sums[Math.floor(CFG.NKC * 0.56)];
 
-function netMeanW(){
-  let s=0;
-  for(let i=0;i<NET.NKC;i++) s+=NET.wMB[i];
-  return s/NET.NKC;
-}
-
-function netStep(dt,s){
-  const {NGLOM,NKC}=NET;
-  const drive=sigmoid(7*(s.smellC-0.10));
-  for(let g=0;g<NGLOM;g++){
-    NET.PN[g]=drive*(0.55+0.45*Math.sin(g*2.1+0.7));
+  const wmbInit = new Float32Array(CFG.NKC);
+  for (let i = 0; i < CFG.NKC; i++) {
+    wmbInit[i] = 0.03 + Math.random() * 0.025;
+    GPU.wmbSnap[i] = wmbInit[i];
   }
 
-  let kcOn=0;
-  for(let i=0;i<NKC;i++){
-    let sum=0;
-    for(let g=0;g<NGLOM;g++) sum+=NET.Wkc[i*NGLOM+g]*NET.PN[g];
-    const v=sigmoid(9*(sum-NET.thr));
-    NET.kc[i]=v;
-    kcOn+=v;
+  const woutData = new Float32Array(CFG.NOUT * WOUT_W);
+  for (let o = 0; o < CFG.NOUT; o++) {
+    for (let i = 0; i < WOUT_W; i++) woutData[o * WOUT_W + i] = rnd(-0.25, 0.35);
   }
-  NET.kcOn=kcOn;
+  woutData[0 * WOUT_W + CFG.NKC + 1] = 0.45;
+  woutData[1 * WOUT_W + CFG.NKC] = 0.75;
+  woutData[1 * WOUT_W + CFG.NKC + 4] = 0.95;
+  woutData[2 * WOUT_W + CFG.NKC + 4] = 0.55;
+  woutData[3 * WOUT_W + CFG.NKC + 4] = -0.55;
 
-  let mb=0;
-  for(let i=0;i<NKC;i++) mb+=NET.wMB[i]*NET.kc[i];
-  NET.MBON=clamp01(mb*0.18);
-  NET.LH=clamp01(s.smellC*0.9+s.visC*0.1);
+  GPU.texWkc = makeDataTex(wkcData, CFG.NGLOM, CFG.NKC);
+  GPU.texWout = makeDataTex(woutData, WOUT_W, CFG.NOUT);
+  GPU.texPN = makeDataTex(new Float32Array(CFG.NGLOM), CFG.NGLOM, 1);
 
-  NET.DAN=lerp(NET.DAN,s.reward,1-Math.exp(-dt*5));
+  GPU.rtKC = makeRT(CFG.NKC, 1);
+  GPU.rtMBON = makeRT(1, 1);
+  GPU.rtOut = makeRT(CFG.NOUT, 1);
+  GPU.rtWMB_A = makeRT(CFG.NKC, 1);
+  GPU.rtWMB_B = makeRT(CFG.NKC, 1);
 
-  let dw=0;
-  if(NET.DAN>0.01){
-    for(let i=0;i<NKC;i++){
-      if(NET.kc[i]>0.05){
-        const d=ETA*NET.kc[i]*NET.DAN*dt;
-        const nw=Math.min(1,NET.wMB[i]+d);
-        dw+=nw-NET.wMB[i];
-        NET.wMB[i]=nw;
+  GPU.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial());
+  GPU.quad.frustumCulled = false;
+  GPU.quadScene.add(GPU.quad);
+
+  GPU.matCopy = new THREE.ShaderMaterial({
+    uniforms: { uTex: { value: null } },
+    vertexShader: QV,
+    fragmentShader: `precision highp float; uniform sampler2D uTex; varying vec2 vUv;
+      void main(){ gl_FragColor=vec4(texture2D(uTex,vUv).r,0.0,0.0,1.0); }`,
+    depthTest: false, depthWrite: false
+  });
+
+  GPU.matKC = new THREE.ShaderMaterial({
+    uniforms: {
+      uWkc: { value: GPU.texWkc },
+      uPN: { value: GPU.texPN },
+      uNGLOM: GPU.params.glowDim,
+      uThr: GPU.params.thr
+    },
+    vertexShader: QV,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D uWkc;
+      uniform sampler2D uPN;
+      uniform float uNGLOM;
+      uniform float uThr;
+      varying vec2 vUv;
+      void main(){
+        float kc = vUv.x;
+        float sum = 0.0;
+        for(int g = 0; g < 8; g++){
+          if(float(g) >= uNGLOM) break;
+          float pn = texture2D(uPN, vec2((float(g) + 0.5) / uNGLOM, 0.5)).r;
+          float w = texture2D(uWkc, vec2((float(g) + 0.5) / uNGLOM, kc)).r;
+          sum += w * pn;
+        }
+        float v = 1.0 / (1.0 + exp(-8.5 * (sum - uThr)));
+        gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
       }
-    }
-  }
-  NET.dwRate=lerp(NET.dwRate,dw/Math.max(dt,1e-4),0.15);
+    `,
+    depthTest: false, depthWrite: false
+  });
 
-  NET.act={
-    ORN:clamp01(s.smellC),
-    VIS:clamp01(s.visC),
-    HUNGER:clamp01(S.fly.hunger/100),
-    PN:drive,
-    KC:clamp01(kcOn/NKC*3),
-    MBON:NET.MBON,
-    DAN:NET.DAN,
-    LH:NET.LH,
-    TURN:clamp01(Math.abs(S.turnRate)/4),
-    FWD:clamp01(S.fly.v/3),
-    CAST:(S.mode==='каст'||S.mode==='спираль'||S.mode==='рывок')?1:0,
-    STOP:S.fly.v<0.3?1:0
+  GPU.matMBON = new THREE.ShaderMaterial({
+    uniforms: { uKC: { value: GPU.rtKC.texture }, uWMB: { value: null }, uNKC: GPU.params.kcDim },
+    vertexShader: QV,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D uKC;
+      uniform sampler2D uWMB;
+      uniform float uNKC;
+      varying vec2 vUv;
+      void main(){
+        float sum = 0.0;
+        int N = int(uNKC);
+        for(int i = 0; i < 128; i++){
+          int idx = i * 8;
+          if(idx >= N) break;
+          float x = (float(idx) + 0.5) / uNKC;
+          sum += texture2D(uKC, vec2(x, 0.5)).r * texture2D(uWMB, vec2(x, 0.5)).r * 8.0;
+        }
+        gl_FragColor = vec4(clamp(sum / uNKC * 28.0, 0.0, 1.0), 0.0, 0.0, 1.0);
+      }
+    `,
+    depthTest: false, depthWrite: false
+  });
+
+  GPU.matPlast = new THREE.ShaderMaterial({
+    uniforms: {
+      uKC: { value: GPU.rtKC.texture },
+      uOldWMB: { value: null },
+      uDAN: GPU.params.dan,
+      uEta: GPU.params.eta,
+      uDt: GPU.params.dt
+    },
+    vertexShader: QV,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D uKC;
+      uniform sampler2D uOldWMB;
+      uniform float uDAN;
+      uniform float uEta;
+      uniform float uDt;
+      varying vec2 vUv;
+      void main(){
+        float oldw = texture2D(uOldWMB, vUv).r;
+        float kc = texture2D(uKC, vUv).r;
+        float effDAN = max(uDAN, 0.12);
+        float delta = uEta * (0.08 + kc * 2.35) * effDAN * uDt;
+        float w = clamp(oldw + delta, oldw, 0.98);
+        gl_FragColor = vec4(w, 0.0, 0.0, 1.0);
+      }
+    `,
+    depthTest: false, depthWrite: false
+  });
+
+  GPU.matOut = new THREE.ShaderMaterial({
+    uniforms: {
+      uKC: { value: GPU.rtKC.texture },
+      uWout: { value: GPU.texWout },
+      uMBON: { value: GPU.rtMBON.texture },
+      uCtx: GPU.params.ctx,
+      uNKC: GPU.params.kcDim,
+      uNOUT: GPU.params.outDim
+    },
+    vertexShader: QV,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D uKC;
+      uniform sampler2D uWout;
+      uniform sampler2D uMBON;
+      uniform vec4 uCtx;
+      uniform float uNKC;
+      uniform float uNOUT;
+      varying vec2 vUv;
+      void main(){
+        float oIdx = floor(vUv.x * uNOUT);
+        float oCenter = (oIdx + 0.5) / uNOUT;
+        int N = int(uNKC);
+        float wWidth = uNKC + 5.0;
+        float sum = 0.0;
+        for(int i = 0; i < 128; i++){
+          int idx = i * 8;
+          if(idx >= N) break;
+          float xk = (float(idx) + 0.5) / uNKC;
+          float k = texture2D(uKC, vec2(xk, 0.5)).r;
+          float w = texture2D(uWout, vec2((float(idx) + 0.5) / wWidth, oCenter)).r;
+          sum += k * w * 8.0;
+        }
+        sum += uCtx.x * texture2D(uWout, vec2((uNKC + 0.5) / wWidth, oCenter)).r;
+        sum += uCtx.y * texture2D(uWout, vec2((uNKC + 1.5) / wWidth, oCenter)).r;
+        sum += uCtx.z * texture2D(uWout, vec2((uNKC + 2.5) / wWidth, oCenter)).r;
+        sum += uCtx.w * texture2D(uWout, vec2((uNKC + 3.5) / wWidth, oCenter)).r;
+        float mb = texture2D(uMBON, vec2(0.5, 0.5)).r;
+        sum += mb * texture2D(uWout, vec2((uNKC + 4.5) / wWidth, oCenter)).r;
+        float v = 1.0 / (1.0 + exp(-3.2 * sum));
+        gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
+      }
+    `,
+    depthTest: false, depthWrite: false
+  });
+
+  const initTex = makeDataTex(wmbInit, CFG.NKC, 1);
+  GPU.matCopy.uniforms.uTex.value = initTex;
+  renderPass(GPU.matCopy, GPU.rtWMB_A);
+  GPU.wmbCurrent = GPU.rtWMB_A;
+  GPU.wmbNext = GPU.rtWMB_B;
+
+  GPU.ready = true;
+  S.gpuReady = true;
+  el('vGpu').textContent = `WebGL2 · ${CFG.NKC} KC`;
+}
+
+const pnScratch = new Float32Array(CFG.NGLOM);
+function uploadPN(drive, grad, learn) {
+  for (let g = 0; g < CFG.NGLOM; g++) {
+    const mod = 0.55 + 0.45 * Math.sin(g * 2.1 + 0.7 + learn * 3.0);
+    pnScratch[g] = clamp01(drive * mod + Math.max(0, grad) * 0.25 + 0.12 * learn);
+  }
+  GPU.texPN.image.data.set(pnScratch);
+  GPU.texPN.needsUpdate = true;
+}
+
+function readFullConnectomeSnapshot(elapsed) {
+  renderer.readRenderTargetPixels(GPU.wmbCurrent, 0, 0, CFG.NKC, 1, GPU.readWMB);
+  renderer.readRenderTargetPixels(GPU.rtKC, 0, 0, CFG.NKC, 1, GPU.readKC);
+
+  let sumW = 0, minW = 1, maxW = 0, strong = 0, sumKC = 0;
+  for (let i = 0; i < CFG.NKC; i++) {
+    const prev = GPU.wmbSnap[i];
+    const w = Math.max(prev, GPU.readWMB[i * 4]);
+    const kc = GPU.readKC[i * 4];
+    GPU.dwSnap[i] = lerp(GPU.dwSnap[i], Math.max(0, (w - prev) / elapsed), 0.5);
+    GPU.wmbSnap[i] = w;
+    GPU.kcSnap[i] = kc;
+    sumW += w;
+    sumKC += kc;
+    if (w < minW) minW = w;
+    if (w > maxW) maxW = w;
+    if (w > 0.35) strong++;
+  }
+
+  const newMean = Math.max(GPU.meanW, sumW / CFG.NKC);
+  NET.dwRate = lerp(NET.dwRate, Math.max(0, (newMean - GPU.meanW) / elapsed), 0.45);
+  GPU.meanW = newMean;
+  GPU.minW = minW;
+  GPU.maxW = maxW;
+  GPU.strongFrac = strong / CFG.NKC;
+  GPU.meanKC = sumKC / CFG.NKC;
+}
+
+function netCompute(dt, s, ctx) {
+  const drive = sigmoid(6.5 * (s.smellC - 0.06)) + 0.22 * ctx.hunger + 0.18 * S.memStrength;
+
+  if (GPU.ready) {
+    uploadPN(drive, s.grad, S.fly.learn);
+    const targetDAN = clamp01(s.reward * 0.95 + Math.max(0, s.grad) * 0.55 + s.smellC * 0.25 + 0.16 * ctx.hunger);
+    GPU.params.dan.value = lerp(GPU.params.dan.value, targetDAN, 1 - Math.exp(-dt * 8));
+    GPU.params.dt.value = dt;
+    GPU.params.ctx.value.set(ctx.hunger, ctx.vis, ctx.smell, ctx.reward);
+
+    renderPass(GPU.matKC, GPU.rtKC);
+    GPU.matMBON.uniforms.uWMB.value = GPU.wmbCurrent.texture;
+    renderPass(GPU.matMBON, GPU.rtMBON);
+    GPU.matPlast.uniforms.uOldWMB.value = GPU.wmbCurrent.texture;
+    renderPass(GPU.matPlast, GPU.wmbNext);
+    [GPU.wmbCurrent, GPU.wmbNext] = [GPU.wmbNext, GPU.wmbCurrent];
+
+    GPU.matOut.uniforms.uKC.value = GPU.rtKC.texture;
+    GPU.matOut.uniforms.uMBON.value = GPU.rtMBON.texture;
+    renderPass(GPU.matOut, GPU.rtOut);
+
+    if (S.t - GPU.lastSnapRead > 0.16) {
+      const elapsed = Math.max(0.05, S.t - GPU.lastSnapRead);
+      GPU.lastSnapRead = S.t;
+      readFullConnectomeSnapshot(elapsed);
+    }
+    GPU.outFresh = false;
+  }
+
+  NET.DAN = GPU.ready ? GPU.params.dan.value : clamp01(s.reward + 0.2 * ctx.hunger);
+  NET.act = {
+    ORN: clamp01(s.smellC),
+    VIS: clamp01(s.visC),
+    HUNGER: clamp01(ctx.hunger),
+    PN: clamp01(drive),
+    KC: clamp01(NET.kcOn * 3.2),
+    MBON: clamp01(NET.MBON + S.fly.learn * 0.45),
+    DAN: NET.DAN,
+    LH: clamp01(s.smellC * 0.85 + s.visC * 0.25 + S.fly.learn * 0.2),
+    TURN: NET.out[0],
+    FWD: NET.out[1],
+    CAST: NET.out[2],
+    STOP: NET.out[3]
   };
+
+  NET.histTimer += dt;
+  if (NET.histTimer >= 0.22) {
+    NET.histTimer = 0;
+    NET.hist.push({
+      w: GPU.ready ? GPU.meanW : S.fly.learn * 0.34,
+      mb: NET.act.MBON,
+      dan: NET.DAN,
+      eat: S.eatFlash > 0 ? 1 : 0
+    });
+    S.eatFlash = 0;
+    if (NET.hist.length > CFG.HIST_LEN) NET.hist.shift();
+  }
 }
 
-/* ============================ сенсорика ============================ */
-function sense(F){
-  let smellC=0, bestS=null;
-  for(const p of S.poops){
-    const dx=p.x-F.x, dy=p.y-F.y;
-    const d=Math.hypot(dx,dy);
-    if(d<SMELL_R){
-      smellC+=Math.pow(1-d/SMELL_R,1.6);
-      if(!bestS||d<bestS.d) bestS={d,ang:Math.atan2(dx,dy)};
-    }
+function gpuNetRead() {
+  if (!GPU.ready || GPU.outFresh) return;
+  renderer.readRenderTargetPixels(GPU.rtOut, 0, 0, CFG.NOUT, 1, GPU.readOut);
+  for (let i = 0; i < CFG.NOUT; i++) {
+    GPU.out[i] = GPU.readOut[i * 4];
+    NET.out[i] = GPU.out[i];
   }
-  let bestV=null;
-  for(const p of S.poops){
-    const dx=p.x-F.x, dy=p.y-F.y;
-    const d=Math.hypot(dx,dy);
-    if(d<0.001||d>VISION_DEPTH) continue;
-    const ang=Math.atan2(dx,dy);
-    if(Math.abs(wrap(ang-F.h))<VISION_HALF){
-      if(!bestV||d<bestV.d) bestV={d,ang};
-    }
-  }
-  const reward=bestS?clamp01(1-bestS.d/2.2):0;
-  const visC=bestV?clamp01(1-bestV.d/VISION_DEPTH):0;
-  return { smellC:clamp01(smellC), bestS, bestV, visC, reward };
+  renderer.readRenderTargetPixels(GPU.rtMBON, 0, 0, 1, 1, GPU.readMB);
+  GPU.mb = clamp01(GPU.readMB[0]);
+  NET.MBON = GPU.mb;
+  NET.kcOn = GPU.meanKC;
+  NET.DAN = GPU.params.dan.value;
+  NET.wMean = GPU.meanW;
+  GPU.outFresh = true;
 }
 
-/* ============================ поведение ============================ */
-const STRAT_NAMES=['каст','спираль','рывок','блуждание'];
+/* ============================================================
+   5. СЕНСОРИКА И ПОВЕДЕНИЕ
+   ============================================================ */
+function sense(F) {
+  const queryR = Math.max(CFG.VISION_DEPTH, CFG.SMELL_R);
+  const near = Hash.query(F.x, F.y, queryR);
+  let smellC = 0, bestS = null, bestV = null;
+  let gradX = 0, gradY = 0;
 
-function behave(dt,s){
-  const F=S.fly;
-  const mot=F.motivation;
-  let desired=F.h, speedTarget=0, mode='покой';
+  for (const p of near) {
+    const dx = p.x - F.x, dy = p.y - F.y;
+    const d = Math.hypot(dx, dy);
+    if (d < CFG.SMELL_R && d > 0.001) {
+      const w = Math.pow(1 - d / CFG.SMELL_R, 1.35);
+      smellC += w;
+      gradX += (dx / d) * w;
+      gradY += (dy / d) * w;
+      if (!bestS || d < bestS.d) bestS = { d, ang: Math.atan2(dx, dy) };
+    }
+    if (d > 0.001 && d <= CFG.VISION_DEPTH) {
+      const ang = Math.atan2(dx, dy);
+      if (Math.abs(wrap(ang - F.h)) < CFG.VISION_HALF) {
+        if (!bestV || d < bestV.d) bestV = { d, ang };
+      }
+    }
+  }
 
-  /* ест — стоит на месте и поглощает кучу */
-  if(S.eating){
-    F.v=lerp(F.v,0,1-Math.exp(-dt*12));
-    F.x=clamp(F.x+Math.sin(F.h)*F.v*dt,1,GRID-1);
-    F.y=clamp(F.y+Math.cos(F.h)*F.v*dt,1,GRID-1);
-    S.mode='ест';
-    S.turnRate=0;
+  const visC = bestV ? clamp01(1 - bestV.d / CFG.VISION_DEPTH) : 0;
+
+  if (smellC > 0.02) {
+    S.memAng = Math.atan2(gradX, gradY);
+    S.memStrength = Math.min(1, Math.max(S.memStrength, clamp01(smellC * 0.6)));
+  }
+
+  S.smellHist.push(smellC);
+  if (S.smellHist.length > 10) S.smellHist.shift();
+  const grad = S.smellHist.length >= 4 ? clamp((smellC - S.smellHist[0]) * 2.4, -1, 1) : 0;
+
+  return { smellC: clamp01(smellC), bestS, bestV, visC, reward: 0, grad };
+}
+
+const SEARCH_MODES = [
+  { id: 'cast',   minLearn: 0.00 },
+  { id: 'random', minLearn: 0.00 },
+  { id: 'spiral', minLearn: 0.12 },
+  { id: 'sweep',  minLearn: 0.24 },
+  { id: 'edge',   minLearn: 0.35 },
+  { id: 'zigzag', minLearn: 0.46 },
+  { id: 'survey', minLearn: 0.56 },
+  { id: 'surge',  minLearn: 0.68 },
+  { id: 'ladder', minLearn: 0.80 }
+];
+
+function pickSearchMode(learn) {
+  const available = SEARCH_MODES.filter(s => s.minLearn <= learn);
+  if (available.length === 0) return 'cast';
+  let total = 0;
+  const weights = available.map(s => {
+    const bias = learn > 0.5 ? Math.pow(1 + s.minLearn * 4.5, 1.8) : (1 + s.minLearn * 2.0);
+    total += bias;
+    return bias;
+  });
+  let r = Math.random() * total;
+  for (let i = 0; i < available.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return available[i].id;
+  }
+  return available[available.length - 1].id;
+}
+
+function searchTarget(kind, F, learn, hunger) {
+  const t = S.t;
+  const speedScale = 1.9 + 1.45 * learn + 0.65 * hunger;
+  switch (kind) {
+    case 'cast':
+      return { ang: F.h + Math.sin(t * 5.2) * 0.95, spd: 1.6 * speedScale };
+    case 'spiral':
+      return { ang: F.h + 1.35, spd: 2.2 * speedScale };
+    case 'sweep':
+      return { ang: F.h + Math.sin(t * 1.6) * 1.5, spd: 2.4 * speedScale };
+    case 'edge': {
+      const m = Math.min(F.x, CFG.GRID - F.x, F.y, CFG.GRID - F.y);
+      let ang = 0;
+      if (m === F.x) ang = -Math.PI / 2;
+      else if (m === CFG.GRID - F.x) ang = Math.PI / 2;
+      else if (m === F.y) ang = Math.PI;
+      return { ang, spd: 2.7 * speedScale };
+    }
+    case 'zigzag':
+      return { ang: F.h + Math.sign(Math.sin(t * 2.4)) * 0.85, spd: 2.5 * speedScale };
+    case 'survey':
+      return { ang: Math.atan2(CFG.HALF_GRID - F.x, CFG.HALF_GRID - F.y) + Math.PI / 2, spd: 2.6 * speedScale };
+    case 'random':
+      if (Math.floor(t / 0.25) !== Math.floor((t - 0.016) / 0.25)) {
+        S.stratBase = wrap((S.stratBase || F.h) + rnd(-1.1, 1.1));
+      }
+      return { ang: (S.stratBase || F.h) + rnd(-0.2, 0.2), spd: 1.8 * speedScale };
+    case 'surge': {
+      const ang = S.memStrength > 0.15 ? S.memAng : F.h + Math.sin(t * 0.9) * 0.3;
+      return { ang, spd: 3.5 * speedScale };
+    }
+    case 'ladder': {
+      const dirs = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+      return { ang: dirs[Math.floor(t * 0.85) % 4], spd: 2.9 * speedScale };
+    }
+    default:
+      return { ang: F.h, spd: 1.6 * speedScale };
+  }
+}
+
+function behave(dt, s) {
+  const F = S.fly;
+  const mot = Math.max(0.55, F.motivation);
+  const A = NET.act;
+  const learnedness = Math.max(F.learn, A.MBON);
+  const hunger = F.hunger / 100;
+
+  if (S.eating) {
+    F.v = lerp(F.v, 0, 1 - Math.exp(-dt * 14));
+    F.x = clamp(F.x + Math.sin(F.h) * F.v * dt, 2, CFG.GRID - 2);
+    F.y = clamp(F.y + Math.cos(F.h) * F.v * dt, 2, CFG.GRID - 2);
+    S.mode = 'ест';
+    S.turnRate = 0;
     return;
   }
 
-  if(mot>0.02){
-    if(s.bestV){
-      desired=s.bestV.ang;
-      speedTarget=3.0*(0.35+0.65*mot);
-      mode='зрение';
-    } else if(s.bestS){
-      desired=s.bestS.ang+Math.sin(S.t*2.3)*0.35*(1-mot);
-      speedTarget=2.6*(0.35+0.65*mot);
-      mode='запах';
-    } else {
-      S.strat.t+=dt;
-      if(S.strat.t>S.strat.dur){
-        S.strat.t=0;
-        S.strat.kind=(S.strat.kind+1+Math.floor(rnd(0,2)))%4;
-        S.strat.dur=3+Math.random()*4;
-        S.strat.base=F.h+rnd(-Math.PI,Math.PI);
-      }
-      const t=S.strat.t;
-      switch(S.strat.kind){
-        case 0:
-          desired=S.strat.base+Math.sin(t*4.2)*0.95*(0.5+0.5*mot);
-          break;
-        case 1:
-          desired=S.strat.base+t*1.3;
-          break;
-        case 2:
-          if(Math.floor(t/0.45)!==Math.floor((t-dt)/0.45)) S.strat.base+=rnd(-1,1);
-          desired=S.strat.base;
-          break;
-        default:
-          desired=F.h+rnd(-1.4,1.4)*dt*6;
-      }
-      mode=STRAT_NAMES[S.strat.kind];
-      speedTarget=1.4+2.0*mot;
-    }
-  } else {
-    desired=F.h+Math.sin(S.t*0.8)*0.5;
-    speedTarget=0.35;
-    mode='покой';
+  if (S.groomTimer > 0) {
+    S.groomTimer -= dt;
+    S.groomPhase += dt * 15;
+    F.v = lerp(F.v, 0, 1 - Math.exp(-dt * 12));
+    S.mode = 'груминг';
+    S.turnRate = 0;
+    return;
   }
 
-  const err=wrap(desired-F.h);
-  const turnRate=clamp(err*7,-5,5);
-  F.h=wrap(F.h+turnRate*dt);
-  F.v=lerp(F.v,speedTarget,1-Math.exp(-dt*4));
-  F.x=clamp(F.x+Math.sin(F.h)*F.v*dt,1,GRID-1);
-  F.y=clamp(F.y+Math.cos(F.h)*F.v*dt,1,GRID-1);
+  S.groomCooldown -= dt;
+  if (!s.bestV && !s.bestS && S.groomCooldown <= 0) {
+    S.groomTimer = rnd(1.3, 2.2);
+    S.groomCooldown = rnd(6.5, 12.0);
+    S.groomPhase = 0;
+    S.mode = 'груминг';
+    return;
+  }
 
-  S.mode=mode;
-  S.turnRate=turnRate;
+  let desired = F.h;
+  let speedTarget = 2.6;
+  let mode = 'поиск';
+
+  if (s.bestV) {
+    desired = s.bestV.ang;
+    speedTarget = (4.8 + 5.2 * learnedness + 2.4 * A.FWD) * mot;
+    mode = 'зрение';
+  } else if (s.bestS) {
+    const wobble = Math.sin(S.t * 3.2) * 0.32 * (1 - 0.82 * learnedness);
+    desired = s.bestS.ang + wobble;
+    speedTarget = (3.9 + 4.6 * learnedness + 2.1 * A.FWD) * mot;
+    mode = 'запах';
+  } else {
+    S.stratTimer -= dt;
+    if (S.stratTimer <= 0) {
+      S.stratTimer = S.stratDur;
+      S.stratKind = pickSearchMode(learnedness);
+      S.stratDur = 1.8 + Math.random() * 2.6;
+      S.stratBase = F.h + rnd(-Math.PI, Math.PI);
+    }
+    const st = searchTarget(S.stratKind, F, learnedness, hunger);
+    desired = st.ang;
+    speedTarget = st.spd * (0.78 + 0.4 * mot);
+    mode = 'поиск';
+  }
+
+  const margin = 25;
+  if (F.x < margin) desired = Math.PI / 2;
+  else if (F.x > CFG.GRID - margin) desired = -Math.PI / 2;
+  if (F.y < margin) desired = 0;
+  else if (F.y > CFG.GRID - margin) desired = Math.PI;
+
+  const err = wrap(desired - F.h);
+  const turnRate = clamp(err * 8.5, -7.5, 7.5) * (0.75 + 0.4 * A.TURN);
+  F.h = wrap(F.h + turnRate * dt);
+  F.v = lerp(F.v, speedTarget, 1 - Math.exp(-dt * 7));
+  F.x = clamp(F.x + Math.sin(F.h) * F.v * dt, 2, CFG.GRID - 2);
+  F.y = clamp(F.y + Math.cos(F.h) * F.v * dt, 2, CFG.GRID - 2);
+
+  S.mode = mode;
+  S.turnRate = turnRate;
 }
 
-/* ============================ тик ============================ */
-function tick(dt){
-  const F=S.fly;
-  S.t+=dt;
+function tick(dt) {
+  const F = S.fly;
+  S.t += dt;
+  F.hunger = Math.min(100, F.hunger + CFG.HUNGER_RATE * dt);
+  if (S.satiety > 0) S.satiety = Math.max(0, S.satiety - dt * 0.4);
 
-  F.hunger=Math.min(100,F.hunger+HUNGER_RATE*dt);
+  const s = sense(F);
 
-  const s=sense(F);
-  S.sens=s;
-
-  /* ---- поедание: муха поглощает кучу, до которой дошла ---- */
-  let eatTarget=null, eatD=Infinity;
-  for(const p of S.poops){
-    const d=Math.hypot(p.x-F.x,p.y-F.y);
-    if(d<EAT_R && d<eatD){ eatD=d; eatTarget=p; }
+  let eatTarget = null, eatD = Infinity;
+  for (const p of Hash.query(F.x, F.y, CFG.EAT_R + 1.2)) {
+    const d = Math.hypot(p.x - F.x, p.y - F.y);
+    if (d < CFG.EAT_R && d < eatD) { eatD = d; eatTarget = p; }
+    if (p.eat > 0 && d > CFG.EAT_R * 1.6) p.eat = 0;
   }
-  S.eating=!!eatTarget;
-  if(eatTarget){
-    eatTarget.eat=(eatTarget.eat||0)+dt/EAT_TIME;
-    eatTarget.hit=1;
-    s.reward=Math.max(s.reward,0.9);
-    if(eatTarget.eat>=1){
+
+  S.eating = Boolean(eatTarget);
+  if (eatTarget) {
+    eatTarget.eat = (eatTarget.eat || 0) + dt / CFG.EAT_TIME;
+    eatTarget.hit = 1;
+    s.reward = Math.max(s.reward, 1.0);
+    if (eatTarget.eat >= 1) {
       removePoop(eatTarget);
-      F.hunger=Math.max(0,F.hunger-EAT_HUNGER);
+      F.hunger = Math.max(0, F.hunger - CFG.EAT_HUNGER);
       S.stats.eaten++;
-      S.stats.found++;
+      S.stats.expGain += 0.08;
+      S.satiety = 1.5;
+      S.lastReward = 1.0;
+      S.eatFlash = 1;
     }
-  }
-
-  netStep(dt,s);
-
-  F.learn=clamp01(netMeanW()/0.25);
-  F.motivation=clamp01(0.8*(F.hunger/100)+0.35*F.learn);
-
-  behave(dt,s);
-}
-
-/* ============================ взаимодействие ============================ */
-const raycaster=new THREE.Raycaster();
-const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-const ndc=new THREE.Vector2();
-const hitV=new THREE.Vector3();
-
-function rayToGround(cx,cy){
-  ndc.x=(cx/window.innerWidth)*2-1;
-  ndc.y=-(cy/window.innerHeight)*2+1;
-  raycaster.setFromCamera(ndc,camera);
-  const hit=raycaster.ray.intersectPlane(groundPlane,hitV);
-  if(!hit) return null;
-  const x=hit.x+500, y=hit.z+500;
-  if(x<0||x>GRID||y<0||y>GRID) return null;
-  return {x,y};
-}
-
-function flyScreenPos(){
-  const v=new THREE.Vector3(S.fly.x-500,1,S.fly.y-500).project(camera);
-  return { x:(v.x*0.5+0.5)*window.innerWidth, y:(-v.y*0.5+0.5)*window.innerHeight };
-}
-
-let dragFly=false, downPos=null, moved=false;
-
-renderer.domElement.addEventListener('pointerdown',e=>{
-  if(e.button!==0) return;
-  const sp=flyScreenPos();
-  const dx=e.clientX-sp.x, dy=e.clientY-sp.y;
-  if(dx*dx+dy*dy<50*50){
-    dragFly=true;
-    controls.enabled=false;
-    try{ renderer.domElement.setPointerCapture(e.pointerId); }catch(_){}
   } else {
-    downPos={x:e.clientX,y:e.clientY,t:performance.now()};
-    moved=false;
+    S.lastReward = lerp(S.lastReward, 0, 1 - Math.exp(-dt * 2.5));
   }
-});
 
-renderer.domElement.addEventListener('pointermove',e=>{
-  if(dragFly){
-    const g=rayToGround(e.clientX,e.clientY);
-    if(g){ S.fly.x=g.x; S.fly.y=g.y; S.fly.v=0; }
-  } else if(downPos){
-    if(Math.hypot(e.clientX-downPos.x,e.clientY-downPos.y)>6) moved=true;
-  }
-});
+  S.sens = s;
 
-renderer.domElement.addEventListener('pointerup',e=>{
-  if(e.button!==0) return;
-  if(dragFly){
-    dragFly=false;
-    controls.enabled=true;
-    return;
-  }
-  if(downPos && !moved && performance.now()-downPos.t<600){
-    const g=rayToGround(e.clientX,e.clientY);
-    if(g) addPoop(g.x,g.y);
-  }
-  downPos=null;
-});
+  const ctx = {
+    hunger: clamp01(F.hunger / 100),
+    vis: s.visC,
+    smell: s.smellC,
+    reward: S.lastReward
+  };
+  netCompute(dt, s, ctx);
 
-window.addEventListener('keydown',e=>{
-  if(e.code==='Space'){ e.preventDefault(); togglePause(); }
-  if(e.key==='c'||e.key==='C') clearPoops();
-});
+  const netLearn = clamp01((GPU.ready ? GPU.meanW : 0) / 0.42);
+  const expLearn = clamp01(S.stats.expGain + S.t * 0.004);
+  const rawLearn = clamp01(netLearn * 0.78 + expLearn * 0.22);
+  F.peakLearn = Math.max(F.peakLearn, rawLearn);
+  F.learn = F.peakLearn;
+  F.motivation = clamp01(0.55 * (F.hunger / 100) + 0.55 * F.learn - S.satiety * 0.12 + 0.2);
 
-/* ============================ панель коннектома ============================ */
-const netCanvas=document.getElementById('netCanvas');
-const nctx=netCanvas.getContext('2d');
-const NW=netCanvas.width, NH=netCanvas.height;
+  behave(dt, s);
+}
 
-const NNODES=[
-  {id:'ORN',x:0.11,y:0.10,r:10},
-  {id:'VIS',x:0.11,y:0.30,r:10},
-  {id:'HUNGER',x:0.11,y:0.52,r:10},
-  {id:'PN',x:0.30,y:0.10,r:10},
-  {id:'LH',x:0.30,y:0.30,r:10},
-  {id:'KC',x:0.50,y:0.10,r:12},
-  {id:'MBON',x:0.50,y:0.30,r:12},
-  {id:'DAN',x:0.70,y:0.20,r:10},
-  {id:'TURN',x:0.70,y:0.50,r:10},
-  {id:'FWD',x:0.70,y:0.74,r:10},
-  {id:'CAST',x:0.89,y:0.74,r:9},
-  {id:'STOP',x:0.89,y:0.52,r:9}
+/* ============================================================
+   6. ВИЗУАЛИЗАЦИЯ КОННЕКТОМА
+   ============================================================ */
+const netCanvas = el('netCanvas');
+const nctx = netCanvas.getContext('2d');
+const NW = netCanvas.width, NH = netCanvas.height;
+
+const NNODES = [
+  { id: 'ORN',    x: 0.09, y: 0.09, r: 10, col: [255, 175, 70] },
+  { id: 'VIS',    x: 0.09, y: 0.23, r: 10, col: [95, 184, 255] },
+  { id: 'HUNGER', x: 0.09, y: 0.37, r: 10, col: [255, 122, 65] },
+  { id: 'PN',     x: 0.26, y: 0.11, r: 10, col: [110, 200, 255] },
+  { id: 'LH',     x: 0.26, y: 0.27, r: 10, col: [130, 175, 255] },
+  { id: 'KC',     x: 0.48, y: 0.11, r: 13, col: [111, 224, 138] },
+  { id: 'MBON',   x: 0.48, y: 0.31, r: 13, col: [85, 235, 175] },
+  { id: 'DAN',    x: 0.67, y: 0.21, r: 11, col: [255, 210, 80] },
+  { id: 'TURN',   x: 0.80, y: 0.11, r: 10, col: [120, 195, 255] },
+  { id: 'FWD',    x: 0.80, y: 0.27, r: 10, col: [120, 195, 255] },
+  { id: 'CAST',   x: 0.92, y: 0.19, r: 9,  col: [150, 170, 220] },
+  { id: 'STOP',   x: 0.92, y: 0.37, r: 9,  col: [255, 110, 110] }
 ];
-const nodePos={};
-NNODES.forEach(n=>{ nodePos[n.id]={x:n.x*NW,y:n.y*NH}; });
+const nodePos = Object.fromEntries(NNODES.map(n => [n.id, { x: n.x * NW, y: n.y * NH }]));
 
-const NEDGES=[
-  ['ORN','PN',1],['PN','LH',1],['PN','KC',1],['KC','MBON',1],['DAN','MBON',1],
-  ['LH','TURN',1],['LH','FWD',1],['VIS','TURN',1],['VIS','FWD',1],
-  ['MBON','FWD',1],['MBON','TURN',1],['HUNGER','FWD',1],['HUNGER','TURN',1],
-  ['CAST','FWD',1],['STOP','FWD',-1]
+const NEDGES = [
+  ['ORN', 'PN', 1], ['PN', 'LH', 1], ['PN', 'KC', 1], ['DAN', 'MBON', 1],
+  ['LH', 'TURN', 1], ['LH', 'FWD', 1], ['VIS', 'TURN', 1], ['VIS', 'FWD', 1],
+  ['MBON', 'FWD', 1], ['MBON', 'TURN', 1], ['HUNGER', 'FWD', 1], ['HUNGER', 'TURN', 1],
+  ['CAST', 'FWD', 1], ['STOP', 'FWD', -1]
 ];
-const parts=new Map();
-NEDGES.forEach(e=>parts.set(e[0]+'>'+e[1],[]));
+const edgeSpikes = new Map(NEDGES.map(e => [`${e[0]}>${e[1]}`, []]));
+const kcBundleSpikes = Array.from({ length: 8 }, () => []);
 
-function drawNet(dt){
-  nctx.clearRect(0,0,NW,NH);
-  const A=NET.act;
+function weightColor(w) {
+  const t = clamp01(w);
+  let r, g, b;
+  if (t < 0.45) {
+    const u = t / 0.45;
+    r = Math.round(lerp(14, 42, u));
+    g = Math.round(lerp(28, 195, u));
+    b = Math.round(lerp(60, 140, u));
+  } else {
+    const u = (t - 0.45) / 0.55;
+    r = Math.round(lerp(42, 255, u));
+    g = Math.round(lerp(195, 232, u));
+    b = Math.round(lerp(140, 96, u));
+  }
+  return `rgb(${r},${g},${b})`;
+}
 
-  for(const [a,b,sign] of NEDGES){
-    const p1=nodePos[a], p2=nodePos[b];
-    const act=A[a]||0;
-    nctx.strokeStyle = sign>0
-      ? 'rgba(95,184,255,'+(0.14+0.5*act)+')'
-      : 'rgba(255,110,110,'+(0.14+0.5*act)+')';
-    nctx.lineWidth=1+2.4*act;
-    nctx.beginPath(); nctx.moveTo(p1.x,p1.y); nctx.lineTo(p2.x,p2.y); nctx.stroke();
+function drawNet(dt) {
+  nctx.clearRect(0, 0, NW, NH);
+  const A = NET.act;
 
-    const list=parts.get(a+'>'+b);
-    if(Math.random()<act*dt*8) list.push({t:0});
-    for(let i=list.length-1;i>=0;i--){
-      const p=list[i];
-      p.t+=dt*1.7;
-      if(p.t>1){ list.splice(i,1); continue; }
-      const x=lerp(p1.x,p2.x,p.t), y=lerp(p1.y,p2.y,p.t);
-      nctx.fillStyle='rgba(210,242,255,'+(0.95*(1-Math.abs(p.t-0.5)*0.7))+')';
-      nctx.beginPath(); nctx.arc(x,y,2.2,0,7); nctx.fill();
+  nctx.fillStyle = 'rgba(107,132,168,0.65)';
+  nctx.font = '8px monospace';
+  nctx.textAlign = 'center';
+  nctx.fillText('СЕНСОРЫ', NW * 0.09, 11);
+  nctx.fillText('PN / LH', NW * 0.26, 11);
+  nctx.fillText('ГРИБОВИДНОЕ ТЕЛО', NW * 0.53, 11);
+  nctx.fillText('МОТОРИКА', NW * 0.85, 11);
+
+  for (const [a, b, sign] of NEDGES) {
+    const p1 = nodePos[a], p2 = nodePos[b];
+    const act = A[a] || 0;
+    const isDan = a === 'DAN';
+    nctx.strokeStyle = isDan
+      ? `rgba(255,210,80,${0.22 + 0.72 * act})`
+      : sign > 0
+        ? `rgba(95,184,255,${0.14 + 0.55 * act})`
+        : `rgba(255,110,110,${0.14 + 0.55 * act})`;
+    nctx.lineWidth = (isDan ? 1.4 : 0.9) + 2.4 * act;
+    nctx.beginPath(); nctx.moveTo(p1.x, p1.y); nctx.lineTo(p2.x, p2.y); nctx.stroke();
+
+    const list = edgeSpikes.get(`${a}>${b}`);
+    if (Math.random() < (0.35 + act) * dt * 8.5) list.push({ t: 0 });
+    for (let i = list.length - 1; i >= 0; i--) {
+      const p = list[i];
+      p.t += dt * 1.9;
+      if (p.t > 1) { list.splice(i, 1); continue; }
+      const x = lerp(p1.x, p2.x, p.t), y = lerp(p1.y, p2.y, p.t);
+      nctx.fillStyle = isDan
+        ? `rgba(255,230,120,${0.95 * (1 - Math.abs(p.t - 0.5) * 0.7)})`
+        : `rgba(210,242,255,${0.95 * (1 - Math.abs(p.t - 0.5) * 0.7)})`;
+      nctx.beginPath(); nctx.arc(x, y, isDan ? 2.4 : 1.9, 0, Math.PI * 2); nctx.fill();
     }
   }
 
-  /* подсветка обучения на KC→MBON */
-  if(NET.dwRate>0.002){
-    const p1=nodePos.KC, p2=nodePos.MBON;
-    nctx.strokeStyle='rgba(111,224,138,'+clamp01(NET.dwRate*6)+')';
-    nctx.lineWidth=4;
-    nctx.beginPath(); nctx.moveTo(p1.x,p1.y); nctx.lineTo(p2.x,p2.y); nctx.stroke();
-  }
-
-  for(const n of NNODES){
-    const p=nodePos[n.id];
-    const a=A[n.id]||0;
-    const r=n.r*(0.85+0.35*a);
-    if(a>0.05){
-      const grd=nctx.createRadialGradient(p.x,p.y,r*0.5,p.x,p.y,r*2.4);
-      grd.addColorStop(0,'rgba(120,200,255,'+(0.35*a)+')');
-      grd.addColorStop(1,'rgba(120,200,255,0)');
-      nctx.fillStyle=grd;
-      nctx.beginPath(); nctx.arc(p.x,p.y,r*2.4,0,7); nctx.fill();
+  const pKC = nodePos.KC, pMB = nodePos.MBON;
+  const chunk = CFG.NKC / 8;
+  for (let b = 0; b < 8; b++) {
+    let wAvg = 0, kcAvg = 0, dwAvg = 0;
+    const base = b * chunk;
+    for (let i = 0; i < chunk; i++) {
+      wAvg += GPU.wmbSnap[base + i];
+      kcAvg += GPU.kcSnap[base + i];
+      dwAvg += GPU.dwSnap[base + i];
     }
-    nctx.beginPath(); nctx.arc(p.x,p.y,r,0,7);
-    nctx.fillStyle='rgba('+Math.round(20+180*a)+','+Math.round(40+190*a)+','+Math.round(70+170*a)+',0.95)';
-    nctx.fill();
-    nctx.strokeStyle='rgba(140,200,255,0.55)';
-    nctx.lineWidth=1;
+    wAvg /= chunk; kcAvg /= chunk; dwAvg /= chunk;
+
+    const offset = (b - 3.5) * 9.5;
+    const cx = (pKC.x + pMB.x) * 0.5 + offset;
+    const cy = (pKC.y + pMB.y) * 0.5;
+
+    nctx.strokeStyle = weightColor(wAvg);
+    nctx.globalAlpha = 0.38 + clamp01(wAvg * 0.8 + dwAvg * 15) * 0.62;
+    nctx.lineWidth = 1.0 + wAvg * 3.4 + clamp01(dwAvg * 25) * 1.4;
+    nctx.beginPath();
+    nctx.moveTo(pKC.x + offset * 0.25, pKC.y + 8);
+    nctx.quadraticCurveTo(cx, cy, pMB.x + offset * 0.25, pMB.y - 8);
     nctx.stroke();
-    nctx.fillStyle='#9fb9d8';
-    nctx.font='9px monospace';
-    nctx.textAlign='center';
-    nctx.fillText(n.id,p.x,p.y+r+11);
+    nctx.globalAlpha = 1;
+
+    const list = kcBundleSpikes[b];
+    if (Math.random() < (0.25 + kcAvg * 2.5 + wAvg) * dt * 6) list.push({ t: 0 });
+    for (let i = list.length - 1; i >= 0; i--) {
+      const sp = list[i];
+      sp.t += dt * (1.4 + wAvg * 1.5);
+      if (sp.t > 1) { list.splice(i, 1); continue; }
+      const u = sp.t, iu = 1 - u;
+      const sx = iu * iu * (pKC.x + offset * 0.25) + 2 * iu * u * cx + u * u * (pMB.x + offset * 0.25);
+      const sy = iu * iu * (pKC.y + 8) + 2 * iu * u * cy + u * u * (pMB.y - 8);
+      nctx.fillStyle = dwAvg > 0.002 ? '#ffe875' : '#9dffbe';
+      nctx.beginPath(); nctx.arc(sx, sy, 1.8 + wAvg * 1.1, 0, Math.PI * 2); nctx.fill();
+    }
+  }
+
+  for (const n of NNODES) {
+    const p = nodePos[n.id];
+    const a = A[n.id] || 0;
+    const r = n.r * (0.88 + 0.30 * a);
+    const [cr, cg, cb] = n.col;
+    if (a > 0.04) {
+      const grd = nctx.createRadialGradient(p.x, p.y, r * 0.4, p.x, p.y, r * 2.5);
+      grd.addColorStop(0, `rgba(${cr},${cg},${cb},${0.45 * a})`);
+      grd.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+      nctx.fillStyle = grd;
+      nctx.beginPath(); nctx.arc(p.x, p.y, r * 2.5, 0, Math.PI * 2); nctx.fill();
+    }
+    nctx.beginPath(); nctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    nctx.fillStyle = `rgba(${Math.round(18 + cr * a * 0.82)},${Math.round(28 + cg * a * 0.82)},${Math.round(45 + cb * a * 0.82)},0.96)`;
+    nctx.fill();
+    nctx.strokeStyle = `rgba(${cr},${cg},${cb},0.72)`;
+    nctx.lineWidth = 1.2;
+    nctx.stroke();
+
+    nctx.fillStyle = '#eaf3ff';
+    nctx.font = 'bold 8px monospace';
+    nctx.textAlign = 'center';
+    nctx.fillText(n.id, p.x, p.y + r + 10);
+    nctx.fillStyle = 'rgba(159,185,216,0.78)';
+    nctx.font = '7.5px monospace';
+    nctx.fillText(a.toFixed(2), p.x, p.y + 3);
+  }
+
+  const mapX = 10, mapY = 204, mapW = NW - 20;
+  nctx.strokeStyle = 'rgba(96,140,205,0.22)';
+  nctx.lineWidth = 1;
+  nctx.beginPath(); nctx.moveTo(mapX, mapY - 12); nctx.lineTo(mapX + mapW, mapY - 12); nctx.stroke();
+
+  nctx.fillStyle = '#9fb9d8';
+  nctx.font = '8.5px monospace';
+  nctx.textAlign = 'left';
+  nctx.fillText('МАТРИЦА 1024 СИНАПСОВ KC→MBON (цвет = вес, вспышки = Δw)', mapX, mapY - 3);
+
+  const cols = 128, colW = mapW / cols, weightBarH = 48, actBarY = mapY + weightBarH + 4, actBarH = 18;
+  nctx.fillStyle = 'rgba(10,16,26,0.9)';
+  nctx.fillRect(mapX, mapY, mapW, weightBarH);
+  nctx.fillRect(mapX, actBarY, mapW, actBarH);
+
+  for (let c = 0; c < cols; c++) {
+    let wMax = 0, kcMax = 0, dwMax = 0;
+    const base = c * 8;
+    for (let j = 0; j < 8; j++) {
+      const w = GPU.wmbSnap[base + j], kc = GPU.kcSnap[base + j], dw = GPU.dwSnap[base + j];
+      if (w > wMax) wMax = w;
+      if (kc > kcMax) kcMax = kc;
+      if (dw > dwMax) dwMax = dw;
+    }
+    const x = mapX + c * colW;
+    const h = Math.max(2, wMax * weightBarH);
+    nctx.fillStyle = weightColor(wMax);
+    nctx.fillRect(x, mapY + weightBarH - h, Math.max(1, colW - 0.5), h);
+    if (dwMax > 0.003) {
+      nctx.fillStyle = `rgba(255,248,170,${clamp01(dwMax * 28)})`;
+      nctx.fillRect(x, mapY + weightBarH - h, Math.max(1, colW - 0.5), 3);
+    }
+    if (kcMax > 0.04) {
+      nctx.fillStyle = `rgba(110,210,255,${clamp01(kcMax * 1.1)})`;
+      const kh = Math.max(1, kcMax * actBarH);
+      nctx.fillRect(x, actBarY + actBarH - kh, Math.max(1, colW - 0.5), kh);
+    }
+  }
+
+  const meanY = mapY + weightBarH - clamp01(GPU.meanW) * weightBarH;
+  nctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  nctx.setLineDash([3, 3]);
+  nctx.beginPath(); nctx.moveTo(mapX, meanY); nctx.lineTo(mapX + mapW, meanY); nctx.stroke();
+  nctx.setLineDash([]);
+
+  nctx.fillStyle = 'rgba(159,185,216,0.75)';
+  nctx.font = '7.5px monospace';
+  nctx.fillText('KC активность', mapX + 3, actBarY + 8);
+
+  const gX = 10, gY = 304, gW = NW - 20, gH = 104;
+  nctx.strokeStyle = 'rgba(96,140,205,0.22)';
+  nctx.beginPath(); nctx.moveTo(gX, gY - 12); nctx.lineTo(gX + gW, gY - 12); nctx.stroke();
+
+  nctx.fillStyle = '#9fb9d8';
+  nctx.font = '8.5px monospace';
+  nctx.textAlign = 'left';
+  nctx.fillText('ДИНАМИКА ОБУЧЕНИЯ В РЕАЛЬНОМ ВРЕМЕНИ', gX, gY - 3);
+  nctx.textAlign = 'right';
+  nctx.fillStyle = '#6fe08a'; nctx.fillText('■ W(KC→MBON)', gX + gW - 118, gY - 3);
+  nctx.fillStyle = '#5fb8ff'; nctx.fillText('■ MBON', gX + gW - 64, gY - 3);
+  nctx.fillStyle = '#ffd250'; nctx.fillText('■ DAN', gX + gW, gY - 3);
+  nctx.textAlign = 'left';
+
+  nctx.fillStyle = 'rgba(8,13,22,0.92)';
+  nctx.fillRect(gX, gY, gW, gH);
+  nctx.strokeStyle = 'rgba(96,140,205,0.18)';
+  nctx.strokeRect(gX, gY, gW, gH);
+
+  for (const frac of [0.25, 0.5, 0.75]) {
+    const yy = gY + gH * (1 - frac);
+    nctx.strokeStyle = 'rgba(96,140,205,0.12)';
+    nctx.beginPath(); nctx.moveTo(gX, yy); nctx.lineTo(gX + gW, yy); nctx.stroke();
+  }
+
+  const H = NET.hist;
+  if (H.length >= 2) {
+    const stepX = gW / (CFG.HIST_LEN - 1);
+    const startX = gX + (CFG.HIST_LEN - H.length) * stepX;
+
+    for (let i = 0; i < H.length; i++) {
+      if (H[i].eat) {
+        const x = startX + i * stepX;
+        nctx.strokeStyle = 'rgba(255,210,80,0.45)';
+        nctx.lineWidth = 1.2;
+        nctx.beginPath(); nctx.moveTo(x, gY); nctx.lineTo(x, gY + gH); nctx.stroke();
+      }
+    }
+
+    const drawCurve = (getter, color, width, fillAlpha = 0) => {
+      nctx.beginPath();
+      for (let i = 0; i < H.length; i++) {
+        const x = startX + i * stepX;
+        const y = gY + gH - clamp01(getter(H[i])) * (gH - 6) - 3;
+        if (i === 0) nctx.moveTo(x, y); else nctx.lineTo(x, y);
+      }
+      nctx.strokeStyle = color; nctx.lineWidth = width; nctx.stroke();
+      if (fillAlpha > 0) {
+        nctx.lineTo(startX + (H.length - 1) * stepX, gY + gH);
+        nctx.lineTo(startX, gY + gH);
+        nctx.closePath();
+        nctx.fillStyle = color; nctx.globalAlpha = fillAlpha; nctx.fill(); nctx.globalAlpha = 1;
+      }
+    };
+
+    drawCurve(pt => pt.dan, '#ffd250', 1.3, 0.08);
+    drawCurve(pt => pt.mb,  '#5fb8ff', 1.5, 0.07);
+    drawCurve(pt => pt.w,   '#6fe08a', 2.2, 0.14);
   }
 }
 
-/* ============================ окно зрения ============================ */
-const vcan=document.getElementById('visionCanvas');
-const vctx=vcan.getContext('2d');
-const VW=vcan.width, VH=vcan.height;
+/* ============================================================
+   7. ОКНО ЗРЕНИЯ, 3D-ВИЗУАЛ И HUD
+   ============================================================ */
+const vcan = el('visionCanvas');
+const vctx = vcan.getContext('2d');
+const VW = vcan.width, VH = vcan.height;
 
-function drawVision(){
-  const F=S.fly;
-  vctx.clearRect(0,0,VW,VH);
-  const bg=vctx.createLinearGradient(0,0,0,VH);
-  bg.addColorStop(0,'#0a1420');
-  bg.addColorStop(1,'#04070c');
-  vctx.fillStyle=bg;
-  vctx.fillRect(0,0,VW,VH);
+function drawVision() {
+  const F = S.fly;
+  vctx.clearRect(0, 0, VW, VH);
+  const bg = vctx.createLinearGradient(0, 0, 0, VH);
+  bg.addColorStop(0, '#0a1420');
+  bg.addColorStop(1, '#04070c');
+  vctx.fillStyle = bg;
+  vctx.fillRect(0, 0, VW, VH);
 
-  const cx=VW/2, yNear=VH-14, yFar=14;
-  const halfNear=VW*0.46, halfFar=VW*0.13;
+  const cx = VW / 2, yNear = VH - 12, yFar = 12;
+  const halfNear = VW * 0.46, halfFar = VW * 0.13;
 
   vctx.beginPath();
-  vctx.moveTo(cx-halfNear,yNear);
-  vctx.lineTo(cx-halfFar,yFar);
-  vctx.lineTo(cx+halfFar,yFar);
-  vctx.lineTo(cx+halfNear,yNear);
+  vctx.moveTo(cx - halfNear, yNear);
+  vctx.lineTo(cx - halfFar, yFar);
+  vctx.lineTo(cx + halfFar, yFar);
+  vctx.lineTo(cx + halfNear, yNear);
   vctx.closePath();
-  vctx.fillStyle='rgba(50,110,180,0.10)';
+  vctx.fillStyle = 'rgba(50,110,180,0.10)';
   vctx.fill();
-  vctx.strokeStyle='rgba(90,160,240,0.45)';
-  vctx.lineWidth=1;
+  vctx.strokeStyle = 'rgba(90,160,240,0.45)';
+  vctx.lineWidth = 1;
   vctx.stroke();
 
-  for(let d=1;d<=15;d++){
-    const u=d/15;
-    const y=yNear+(yFar-yNear)*u;
-    const hw=halfNear+(halfFar-halfNear)*u;
-    vctx.beginPath(); vctx.moveTo(cx-hw,y); vctx.lineTo(cx+hw,y);
-    vctx.strokeStyle=d%5===0?'rgba(90,160,240,0.30)':'rgba(90,160,240,0.10)';
+  const stepD = Math.max(1, Math.round(CFG.VISION_DEPTH / 4));
+  for (let d = stepD; d <= CFG.VISION_DEPTH; d += stepD) {
+    const u = d / CFG.VISION_DEPTH;
+    const y = lerp(yNear, yFar, u);
+    const hw = lerp(halfNear, halfFar, u);
+    vctx.beginPath(); vctx.moveTo(cx - hw, y); vctx.lineTo(cx + hw, y);
+    vctx.strokeStyle = 'rgba(90,160,240,0.22)';
     vctx.stroke();
   }
 
-  let any=false;
-  for(const p of S.poops){
-    const dx=p.x-F.x, dy=p.y-F.y;
-    const fwd=dx*Math.sin(F.h)+dy*Math.cos(F.h);
-    const right=dx*Math.cos(F.h)-dy*Math.sin(F.h);
-    if(fwd<=0.4||fwd>15) continue;
-    if(Math.abs(right)>fwd*Math.tan(VISION_HALF)) continue;
-    any=true;
-    const u=fwd/15;
-    const y=yNear+(yFar-yNear)*u;
-    const x=cx+(right/fwd)*halfNear;
-    const r=Math.max(2.5,30/fwd);
-    const gr=vctx.createRadialGradient(x,y,0,x,y,r*2.2);
-    gr.addColorStop(0,'rgba(200,140,65,0.95)');
-    gr.addColorStop(0.5,'rgba(130,80,32,0.55)');
-    gr.addColorStop(1,'rgba(130,80,32,0)');
-    vctx.fillStyle=gr;
-    vctx.beginPath(); vctx.arc(x,y,r*2.2,0,7); vctx.fill();
-    vctx.fillStyle='#8a5a2b';
-    vctx.beginPath(); vctx.arc(x,y,r,0,7); vctx.fill();
+  let any = false;
+  for (const p of Hash.query(F.x, F.y, CFG.VISION_DEPTH)) {
+    const dx = p.x - F.x, dy = p.y - F.y;
+    const fwd = dx * Math.sin(F.h) + dy * Math.cos(F.h);
+    const right = dx * Math.cos(F.h) - dy * Math.sin(F.h);
+    if (fwd <= 0.4 || fwd > CFG.VISION_DEPTH) continue;
+    if (Math.abs(right) > fwd * Math.tan(CFG.VISION_HALF)) continue;
+    any = true;
+    const u = fwd / CFG.VISION_DEPTH;
+    const y = lerp(yNear, yFar, u);
+    const x = cx + (right / fwd) * halfNear;
+    const r = Math.max(2.5, 30 / fwd);
+    const gr = vctx.createRadialGradient(x, y, 0, x, y, r * 2.2);
+    gr.addColorStop(0, 'rgba(200,140,65,0.95)');
+    gr.addColorStop(0.5, 'rgba(130,80,32,0.55)');
+    gr.addColorStop(1, 'rgba(130,80,32,0)');
+    vctx.fillStyle = gr;
+    vctx.beginPath(); vctx.arc(x, y, r * 2.2, 0, Math.PI * 2); vctx.fill();
+    vctx.fillStyle = '#8a5a2b';
+    vctx.beginPath(); vctx.arc(x, y, r, 0, Math.PI * 2); vctx.fill();
   }
 
-  vctx.fillStyle=any?'rgba(111,224,138,0.9)':'rgba(107,132,168,0.9)';
-  vctx.font='10px monospace';
-  vctx.textAlign='left';
-  vctx.fillText(any?'видит цель':'цели нет',10,16);
+  vctx.fillStyle = any ? 'rgba(111,224,138,0.9)' : 'rgba(107,132,168,0.9)';
+  vctx.font = '10px monospace';
+  vctx.textAlign = 'left';
+  vctx.fillText(any ? 'видит цель' : 'цели нет', 10, 16);
 }
 
-/* ============================ визуал ============================ */
-function updateVisuals(dt){
-  const F=S.fly;
+function updateVisuals(dt) {
+  const F = S.fly;
+  const wx = F.x - CFG.HALF_GRID;
+  const wz = F.y - CFG.HALF_GRID;
 
-  flyGroup.position.set(F.x-500,0.9,F.y-500);
-  flyGroup.rotation.y=F.h;
+  const isGrooming = S.groomTimer > 0;
+  const bob = isGrooming ? Math.abs(Math.sin(S.groomPhase)) * 0.08 : Math.sin(S.t * 14) * 0.06 * clamp01(F.v / 4);
+  flyGroup.position.set(wx, 1.05 + bob, wz);
+  flyGroup.rotation.y = F.h;
 
-  const amp=clamp01(F.v/3);
-  const ph=S.t*14;
-  legs.forEach((l,i)=>{
-    l.pivot.rotation.x=(l.i-1)*0.15+Math.sin(ph+i*2.1+(l.s>0?0:Math.PI))*0.45*amp;
-  });
-  wings.forEach((w,i)=>{
-    w.rotation.z=(i?1:-1)*0.05*Math.sin(S.t*30)*amp;
-  });
+  abdomenPivot.rotation.x = Math.sin(S.t * 5.2) * 0.07;
+  headGroup.rotation.y = isGrooming ? Math.sin(S.groomPhase * 0.5) * 0.14 : clamp(S.turnRate * 0.06, -0.25, 0.25);
 
-  smellRing.material.opacity=0.08+0.28*S.sens.smellC;
-  visionCone.material.opacity=0.05+0.14*S.sens.visC;
+  S.trailTimer += dt;
+  if (S.trailTimer > 0.06) {
+    S.trailTimer = 0;
+    S.trail.push([wx, 0.14, wz]);
+    if (S.trail.length > CFG.TRAIL_MAX) S.trail.shift();
+    for (let i = 0; i < S.trail.length; i++) {
+      const pt = S.trail[i];
+      trailPos[i * 3] = pt[0];
+      trailPos[i * 3 + 1] = pt[1];
+      trailPos[i * 3 + 2] = pt[2];
+    }
+    trailGeo.setDrawRange(0, S.trail.length);
+    trailGeo.attributes.position.needsUpdate = true;
+  }
 
-  for(const p of S.poops){
-    if(p.eat>0){
-      p.mesh.scale.setScalar(Math.max(0.1,1-clamp01(p.eat)*0.92));
-    } else if(p.hit>0){
-      p.hit=Math.max(0,p.hit-dt*2);
-      const sc=1+0.35*p.hit;
-      p.mesh.scale.setScalar(sc);
+  const amp = clamp01(F.v / 5);
+  const ph = S.t * 18;
+
+  for (let idx = 0; idx < legs.length; idx++) {
+    const l = legs[idx];
+    if (isGrooming && l.i === 0) {
+      const g = S.groomPhase;
+      const rub = Math.sin(g) * 0.35;
+      l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, 1.38 + rub * 0.35, 0.25);
+      l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * (0.28 + Math.cos(g) * 0.12), 0.25);
+      l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -l.s * (1.25 + rub * 0.3), 0.25);
+    } else if (isGrooming && l.i === 2) {
+      const g = S.groomPhase * 0.7;
+      l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, -0.85 + Math.sin(g) * 0.18, 0.2);
+      l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * 0.55, 0.2);
+      l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -l.s * 0.9, 0.2);
+    } else {
+      const phase = ph + l.i * 2.1 + (l.s > 0 ? 0 : Math.PI);
+      const stride = Math.sin(phase) * 0.42 * amp;
+      l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, l.baseRotX + stride, 0.3);
+      l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * l.spreadZ, 0.3);
+      l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -l.s * (0.45 + Math.max(0, -stride) * 0.5), 0.3);
     }
   }
 
-  if(S.follow){
-    const target=new THREE.Vector3(F.x-500,0,F.y-500);
-    const d=new THREE.Vector3().subVectors(target,controls.target).multiplyScalar(Math.min(1,dt*3));
+  for (const w of wings) {
+    const flap = isGrooming
+      ? Math.sin(S.groomPhase * 0.6) * 0.18
+      : Math.sin(S.t * 42) * 0.12 * (0.25 + amp);
+    w.pivot.rotation.z = w.s * flap;
+    w.pivot.rotation.y = w.s * (0.22 + (isGrooming ? 0.35 : amp * 0.18));
+  }
+
+  smellRing.rotation.set(0, 0, 0);
+  smellRing.position.y = -0.96;
+  smellRing.material.opacity = 0.10 + 0.28 * S.sens.smellC;
+  visionCone.material.opacity = 0.05 + 0.14 * S.sens.visC;
+
+  let dirty = false;
+  for (const p of S.poops) {
+    if (p.eat > 0) {
+      p.scale = Math.max(0.12, 1.25 * (1 - clamp01(p.eat) * 0.9));
+      syncPoopInstance(p.idx, p);
+      dirty = true;
+    } else if (p.hit > 0) {
+      p.hit = Math.max(0, p.hit - dt * 2);
+      p.scale = 1.25 + 0.32 * p.hit;
+      syncPoopInstance(p.idx, p);
+      dirty = true;
+    }
+  }
+  if (dirty) flushPoopMatrices();
+
+  if (S.follow && !dragFly) {
+    const target = new THREE.Vector3(wx, 0, wz);
+    const rate = 1 - Math.exp(-dt * 4.5 * Math.max(1, S.speed));
+    const d = new THREE.Vector3().subVectors(target, controls.target).multiplyScalar(rate);
     controls.target.add(d);
     camera.position.add(d);
   }
 }
 
-/* ============================ HUD ============================ */
-const el=id=>document.getElementById(id);
-let hudTimer=0;
+let hudTimer = 0;
+function updateHud(dt) {
+  hudTimer += dt;
+  if (hudTimer < 0.1) return;
+  hudTimer = 0;
 
-function updateHud(dt){
-  hudTimer+=dt;
-  if(hudTimer<0.1) return;
-  hudTimer=0;
+  const F = S.fly;
+  el('bHunger').style.width = `${F.hunger.toFixed(0)}%`;
+  el('vHunger').textContent = `${F.hunger.toFixed(0)}%`;
+  el('bMot').style.width = `${(F.motivation * 100).toFixed(0)}%`;
+  el('vMot').textContent = `${(F.motivation * 100).toFixed(0)}%`;
+  el('bLearn').style.width = `${(F.learn * 100).toFixed(0)}%`;
+  el('vLearn').textContent = `${(F.learn * 100).toFixed(0)}%`;
+  el('vMode').textContent = S.mode;
+  el('vSmell').textContent = S.sens.smellC.toFixed(2);
+  el('vVis').textContent = S.sens.visC.toFixed(2);
+  el('vSpeed').textContent = `${F.v.toFixed(1)} кл/с`;
+  el('vEaten').textContent = S.stats.eaten;
 
-  const F=S.fly;
-  el('bHunger').style.width=F.hunger.toFixed(0)+'%';
-  el('vHunger').textContent=F.hunger.toFixed(0)+'%';
-  el('bMot').style.width=(F.motivation*100).toFixed(0)+'%';
-  el('vMot').textContent=(F.motivation*100).toFixed(0)+'%';
-  el('bLearn').style.width=(F.learn*100).toFixed(0)+'%';
-  el('vLearn').textContent=(F.learn*100).toFixed(0)+'%';
-  el('vMode').textContent=S.mode;
-  el('vSmell').textContent=S.sens.smellC.toFixed(2);
-  el('vVis').textContent=S.sens.visC.toFixed(2);
-  el('vSpeed').textContent=F.v.toFixed(1)+' кл/с';
-  el('vEaten').textContent=S.stats.eaten;
+  el('bSmell').style.width = `${(S.sens.smellC * 100).toFixed(0)}%`;
+  el('vSmell2').textContent = S.sens.smellC.toFixed(2);
 
-  el('bSmell').style.width=(S.sens.smellC*100).toFixed(0)+'%';
-  el('vSmell2').textContent=S.sens.smellC.toFixed(2);
-
-  el('vW').textContent=netMeanW().toFixed(3);
-  el('vDw').textContent=NET.dwRate.toFixed(3);
+  el('vW').textContent = (GPU.ready ? GPU.meanW : 0).toFixed(3);
+  el('vDw').textContent = `+${Math.max(0, NET.dwRate).toFixed(3)}`;
+  el('vWRange').textContent = `${GPU.minW.toFixed(2)} / ${GPU.maxW.toFixed(2)}`;
+  el('vWStrong').textContent = `${(GPU.strongFrac * 100).toFixed(0)}%`;
+  el('vKcMb').textContent = `${NET.kcOn.toFixed(2)} / ${NET.act.MBON.toFixed(2)}`;
+  el('vDan').textContent = NET.DAN.toFixed(2);
 }
 
-/* ============================ управление ============================ */
-function togglePause(){
-  S.paused=!S.paused;
-  el('btnPause').textContent=S.paused?'продолжить':'пауза';
+/* ============================================================
+   8. ЗАГРУЗЧИК MCNS.JSON
+   ============================================================ */
+function loadConnectome(data) {
+  if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
+    alert('Нужны поля nodes[] и edges[]');
+    return;
+  }
+  const typeOf = new Map(data.nodes.map(n => [n.id, n.type]));
+  const agg = new Map();
+  let synapses = 0;
+
+  for (const e of data.edges) {
+    const a = typeOf.get(e.pre), b = typeOf.get(e.post);
+    if (!a || !b) continue;
+    const k = `${a}>${b}`;
+    agg.set(k, (agg.get(k) || 0) + (+e.weight || 0));
+    synapses++;
+  }
+
+  const kcCount = data.nodes.filter(n => n.type === 'KC').length;
+  const kcMb = agg.get('KC>MBON') || 0;
+  const perKC = kcCount > 0 ? kcMb / kcCount : 0;
+
+  if (GPU.ready) {
+    const target = clamp01(perKC / 40) * 0.55;
+    const arr = new Float32Array(CFG.NKC);
+    for (let i = 0; i < CFG.NKC; i++) {
+      arr[i] = Math.max(0.03, target * (0.75 + Math.random() * 0.5));
+      GPU.wmbSnap[i] = arr[i];
+    }
+    GPU.matCopy.uniforms.uTex.value = makeDataTex(arr, CFG.NKC, 1);
+    renderPass(GPU.matCopy, GPU.rtWMB_A);
+    GPU.wmbCurrent = GPU.rtWMB_A;
+    GPU.wmbNext = GPU.rtWMB_B;
+    GPU.meanW = Math.max(GPU.meanW, target * 0.9);
+  }
+
+  if (GPU.ready && GPU.texWout.image) {
+    const woutData = GPU.texWout.image.data;
+    const outMap = [
+      { o: 0, keys: ['LH>TURN', 'VIS>TURN', 'MBON>TURN', 'HUNGER>TURN'] },
+      { o: 1, keys: ['LH>FWD', 'VIS>FWD', 'MBON>FWD', 'HUNGER>FWD', 'CAST>FWD'] },
+      { o: 2, keys: ['KC>CAST', 'LH>CAST', 'VIS>CAST'] },
+      { o: 3, keys: ['STOP>FWD', 'STOP>MBON', 'DAN>STOP'] }
+    ];
+    for (const { o, keys } of outMap) {
+      let sum = 0, cnt = 0;
+      for (const k of keys) {
+        const v = agg.get(k);
+        if (v !== undefined) { sum += v; cnt++; }
+      }
+      if (cnt > 0) {
+        const scaled = Math.tanh((sum / cnt) / (kcCount || 1));
+        for (let i = 0; i < CFG.NKC; i++) {
+          woutData[o * WOUT_W + i] = scaled * (0.5 + Math.random() * 0.5);
+        }
+      }
+    }
+    GPU.texWout.needsUpdate = true;
+  }
+
+  S.stats.expGain = Math.max(S.stats.expGain, clamp01(perKC / 25) * 0.45);
+  const ds = data.meta && data.meta.dataset ? data.meta.dataset : 'JSON';
+  el('vSrc').textContent = `${ds} · ${data.nodes.length} нейр. · ${synapses} син.`;
 }
-el('btnPause').addEventListener('click',togglePause);
-el('btnSpeed').addEventListener('click',()=>{
-  S.speed=S.speed===1?2:(S.speed===2?4:1);
-  el('btnSpeed').textContent='×'+S.speed;
-});
-el('btnClear').addEventListener('click',clearPoops);
-el('btnFollow').addEventListener('click',()=>{
-  S.follow=!S.follow;
-  el('btnFollow').textContent=S.follow?'камера: следит':'камера: свободна';
+
+/* ============================================================
+   9. ВЗАИМОДЕЙСТВИЕ, СЛАЙДЕРЫ ЗРЕНИЯ И КНОПКИ
+   ============================================================ */
+const raycaster = new THREE.Raycaster();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const ndc = new THREE.Vector2();
+const hitV = new THREE.Vector3();
+
+function rayToGround(cx, cy) {
+  ndc.set((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hit = raycaster.ray.intersectPlane(groundPlane, hitV);
+  if (!hit) return null;
+  const x = hit.x + CFG.HALF_GRID, y = hit.z + CFG.HALF_GRID;
+  return x < 0 || x > CFG.GRID || y < 0 || y > CFG.GRID ? null : { x, y };
+}
+
+function flyScreenPos() {
+  const v = new THREE.Vector3(S.fly.x - CFG.HALF_GRID, 1, S.fly.y - CFG.HALF_GRID).project(camera);
+  return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
+}
+
+let dragFly = false, downPos = null, moved = false;
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  if (e.target.closest && e.target.closest('.panel')) return;
+  const sp = flyScreenPos();
+  if ((e.clientX - sp.x) ** 2 + (e.clientY - sp.y) ** 2 < 50 * 50) {
+    dragFly = true;
+    controls.enabled = false;
+    try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+  } else {
+    downPos = { x: e.clientX, y: e.clientY, t: performance.now() };
+    moved = false;
+  }
 });
 
-/* загрузка реального JSON коннектома */
-el('btnLoad').addEventListener('click',()=>el('fileIn').click());
-el('fileIn').addEventListener('change',ev=>{
-  const f=ev.target.files[0];
-  if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{
-    try{ loadConnectome(JSON.parse(r.result)); }
-    catch(err){ alert('Не удалось прочитать JSON: '+err.message); }
+renderer.domElement.addEventListener('pointermove', e => {
+  if (dragFly) {
+    const g = rayToGround(e.clientX, e.clientY);
+    if (g) { S.fly.x = g.x; S.fly.y = g.y; S.fly.v = 0; }
+  } else if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) {
+    moved = true;
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', e => {
+  if (e.button !== 0) return;
+  if (dragFly) { dragFly = false; controls.enabled = true; return; }
+  if (downPos && !moved && performance.now() - downPos.t < 600) {
+    const g = rayToGround(e.clientX, e.clientY);
+    if (g) addPoop(g.x, g.y);
+  }
+  downPos = null;
+});
+
+function togglePause() {
+  S.paused = !S.paused;
+  el('btnPause').textContent = S.paused ? 'продолжить' : 'пауза';
+}
+
+const SPEEDS = [1, 2, 4, 8];
+let speedIdx = 0;
+function applySpeed() {
+  S.speed = SPEEDS[speedIdx];
+  el('btnSpeed').textContent = `×${S.speed}`;
+}
+
+el('btnPause').addEventListener('click', togglePause);
+el('btnSpeed').addEventListener('click', () => { speedIdx = (speedIdx + 1) % SPEEDS.length; applySpeed(); });
+el('btnSeed').addEventListener('click', () => {
+  for (let i = 0; i < 10; i++) {
+    addPoop(clamp(S.fly.x + rnd(-120, 120), 20, CFG.GRID - 20), clamp(S.fly.y + rnd(-120, 120), 20, CFG.GRID - 20));
+  }
+});
+el('btnClear').addEventListener('click', clearPoops);
+el('btnFollow').addEventListener('click', () => {
+  S.follow = !S.follow;
+  el('btnFollow').textContent = S.follow ? 'камера: следит' : 'камера: свободна';
+});
+el('btnLoad').addEventListener('click', () => el('fileIn').click());
+el('fileIn').addEventListener('change', ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { loadConnectome(JSON.parse(r.result)); }
+    catch (err) { alert(`Не удалось прочитать JSON: ${err.message}`); }
   };
   r.readAsText(f);
 });
 
-function loadConnectome(data){
-  if(!data||!Array.isArray(data.nodes)||!Array.isArray(data.edges)){
-    alert('Нужны поля nodes[] и edges[]');
-    return;
-  }
-  const typeOf=new Map();
-  for(const n of data.nodes) typeOf.set(n.id,n.type);
-
-  const agg=new Map();
-  let synapses=0;
-  for(const e of data.edges){
-    const a=typeOf.get(e.pre), b=typeOf.get(e.post);
-    if(!a||!b) continue;
-    const k=a+'>'+b;
-    const w=+e.weight||0;
-    agg.set(k,(agg.get(k)||0)+w);
-    synapses+=w;
-  }
-
-  const kcCount=data.nodes.filter(n=>n.type==='KC').length;
-  const kcMb=agg.get('KC>MBON')||0;
-  const perKC=kcCount>0?kcMb/kcCount:0;
-
-  /* нормируем средний вес KC→MBON в 0..0.45 */
-  const target=clamp01(perKC/40)*0.45;
-  for(let i=0;i<NET.NKC;i++){
-    NET.wMB[i]=Math.max(0.01,target*(0.8+Math.random()*0.4));
-  }
-
-  el('vSrc').textContent=(data.meta&&data.meta.dataset?data.meta.dataset:'JSON')+
-    ' · '+data.nodes.length+' нейр. · '+synapses+' син.';
-
-  console.log('MCNS загружен:',{neurons:data.nodes.length,synapses,kcMb,perKC});
-}
-
-/* ============================ старт ============================ */
-for(let i=0;i<4;i++){
-  addPoop(rnd(150,850),rnd(150,850));
-}
-
-window.addEventListener('resize',()=>{
-  camera.aspect=window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
+const rngVisDepth = el('rngVisDepth');
+const rngVisAngle = el('rngVisAngle');
+const rngSmellR = el('rngSmellR');
+rngVisDepth.addEventListener('input', () => {
+  CFG.VISION_DEPTH = Number(rngVisDepth.value);
+  el('vVisDepth').textContent = `${CFG.VISION_DEPTH}`;
+  rebuildVisionCone();
+});
+rngVisAngle.addEventListener('input', () => {
+  const deg = Number(rngVisAngle.value);
+  CFG.VISION_HALF = (deg * Math.PI) / 360;
+  el('vVisAngle').textContent = `${deg}°`;
+  rebuildVisionCone();
+});
+rngSmellR.addEventListener('input', () => {
+  CFG.SMELL_R = Number(rngSmellR.value);
+  el('vSmellR').textContent = `${CFG.SMELL_R}`;
+  rebuildSmellRing();
 });
 
-let last=performance.now();
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  if (e.key === 'c' || e.key === 'C') clearPoops();
+});
 
-function loop(now){
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ============================================================
+   10. СТАРТ И ГЛАВНЫЙ ЦИКЛ
+   ============================================================ */
+applySpeed();
+initGPU();
+rebuildVisionCone();
+
+for (let i = 0; i < 10; i++) {
+  addPoop(rnd(260, 740), rnd(260, 740));
+}
+
+let last = performance.now();
+function loop(now) {
   requestAnimationFrame(loop);
-  let dt=(now-last)/1000;
-  last=now;
-  dt=Math.min(dt,0.05);
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
 
-  if(!S.paused){
-    const n=S.speed;
-    const sub=dt/n;
-    for(let i=0;i<n;i++) tick(sub);
+  if (!S.paused) {
+    gpuNetRead();
+    S.accum += dt * S.speed;
+    let steps = 0;
+    while (S.accum >= CFG.FIXED_DT && steps < 64) {
+      tick(CFG.FIXED_DT);
+      S.accum -= CFG.FIXED_DT;
+      steps++;
+    }
+    if (steps >= 64 && S.accum > CFG.FIXED_DT * 0.5) {
+      tick(S.accum);
+      S.accum = 0;
+    }
   }
 
   updateVisuals(dt);
@@ -924,7 +1946,7 @@ function loop(now){
   updateHud(dt);
 
   controls.update();
-  renderer.render(scene,camera);
+  renderer.render(scene, camera);
 }
 
 requestAnimationFrame(loop);
