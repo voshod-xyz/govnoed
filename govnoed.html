@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drosophila MaleCNS · симулятор поиска говна v18</title>
+<title>Drosophila MaleCNS · симулятор поиска говна v22</title>
 <style>
   :root{
     --bg:#070a10; --panel:rgba(11,16,25,.88); --line:rgba(96,140,205,.28);
@@ -39,6 +39,8 @@
     border-radius:8px; padding:6px 10px; font:inherit; font-size:10px; cursor:pointer; margin:2px;
   }
   .btn:hover{background:rgba(95,184,255,.22)}
+  .sel{background:rgba(16,26,42,.92); border:1px solid rgba(95,184,255,.35); color:#cfe6ff;
+    border-radius:8px; padding:4px 8px; font:inherit; font-size:10px; cursor:pointer; flex:1}
   .slider-row{
     display:flex; align-items:center; gap:6px; margin:3px 0 5px; width:100%;
   }
@@ -80,8 +82,8 @@
 <div id="netTooltip"></div>
 
 <div class="panel" id="hud">
-  <div class="ttl">DROSOPHILA · MaleCNS v18.0</div>
-  <div class="sub">коннектом-симулятор · монотонное обучение · 1000×1000</div>
+  <div class="ttl">DROSOPHILA · MaleCNS v22.5</div>
+  <div class="sub">коннектом-симулятор · коннектом-поиск · 1000×1000</div>
   <div class="row"><span class="lbl">голод</span><div class="bar"><i id="bHunger"></i></div><span class="val" id="vHunger">0%</span></div>
   <div class="row"><span class="lbl">мотивация</span><div class="bar"><i id="bMot"></i></div><span class="val" id="vMot">0%</span></div>
   <div class="row"><span class="lbl">обучение</span><div class="bar"><i id="bLearn"></i></div><span class="val" id="vLearn">0%</span></div>
@@ -90,7 +92,6 @@
   <div class="kv"><span>зрение (0–1)</span><b id="vVis">0.00</b></div>
   <div class="kv"><span>скорость</span><b id="vSpeed">0.0</b></div>
   <div class="kv"><span>съедено куч</span><b id="vEaten">0</b></div>
-  <div class="kv"><span>GPU</span><b id="vGpu">—</b></div>
 </div>
 
 <div class="panel" id="netPanel">
@@ -100,9 +101,8 @@
   </div>
   <div class="kv-grid">
     <div class="kv"><span>FPS</span><b id="vFps">60</b></div>
-    <div class="kv"><span>Δw / с (≥0)</span><b id="vDw">+0.000</b></div>
+    <div class="kv"><span>Δw / с</span><b id="vDw">+0.000</b></div>
     <div class="kv"><span>ср. вес KC→MBON</span><b id="vW">0.000</b></div>
-    <div class="kv"><span>сильных (&gt;0.35)</span><b id="vWStrong">0%</b></div>
     <div class="kv"><span>акт. KC / MBON</span><b id="vKcMb">0.00 / 0.00</b></div>
     <div class="kv"><span>DAN (дофамин)</span><b id="vDan">0.00</b></div>
   </div>
@@ -125,18 +125,18 @@
   <canvas id="visionCanvas" width="252" height="168"></canvas>
   <div class="slider-row">
     <label for="rngVisDepth">зрение</label>
-    <input type="range" id="rngVisDepth" min="4" max="60" step="1" value="18">
-    <b id="vVisDepth">18</b>
+    <input type="range" id="rngVisDepth" min="1" max="500" step="1" value="100">
+    <b id="vVisDepth">100</b>
   </div>
   <div class="slider-row">
     <label for="rngVisAngle">угол</label>
-    <input type="range" id="rngVisAngle" min="15" max="120" step="1" value="53">
-    <b id="vVisAngle">53°</b>
+    <input type="range" id="rngVisAngle" min="1" max="180" step="1" value="90">
+    <b id="vVisAngle">90°</b>
   </div>
   <div class="slider-row">
     <label for="rngSmellR">обоняние</label>
-    <input type="range" id="rngSmellR" min="4" max="45" step="1" value="14">
-    <b id="vSmellR">14</b>
+    <input type="range" id="rngSmellR" min="0" max="250" step="1" value="50">
+    <b id="vSmellR">50</b>
   </div>
   <div class="row"><span class="lbl">запах</span><div class="bar"><i id="bSmell"></i></div><span class="val" id="vSmell2">0.00</span></div>
 </div>
@@ -146,16 +146,33 @@
   <button class="btn" id="btnSpeed">×1</button>
   <button class="btn" id="btnSeed">добавить 10 куч</button>
   <button class="btn" id="btnClear">очистить говно</button>
-  <button class="btn" id="btnFollow">камера: следит</button>
+  <select class="sel" id="selCamMode" style="flex:0 0 auto;width:168px">
+    <option value="follow">камера: следит</option>
+    <option value="tomb_raider">камера: из-за спины (TR)</option>
+    <option value="free">камера: свободна</option>
+  </select>
   <button class="btn" id="btnLoad">загрузить MCNS.json</button>
-  <button class="btn" id="btnAutoSyn">авто-синапсы: ВКЛ</button>
+  <button class="btn" id="btnPunish" style="border-color:rgba(255,110,110,.55);color:#ffd0d0">отпиздить</button>
+  <div class="row" style="margin-top:6px">
+    <span class="lbl" style="width:86px">политика</span>
+    <select id="selPolicy" class="sel">
+      <option value="mcns">Коннектом (полный)</option>
+      <option value="heuristic">Эвристика (без MB)</option>
+      <option value="no_dan">Абляция: без DAN</option>
+      <option value="no_kc_mbon">Абляция: без KC→MBON</option>
+    </select>
+  </div>
   <label class="row" style="cursor:pointer;margin-top:5px">
-    <input type="checkbox" id="chkSensors3D" checked style="accent-color:var(--acc);cursor:pointer">
-    <span style="color:var(--dim);font-size:10px">сфера и конус зрения (3D)</span>
+    <input type="checkbox" id="chkVisionCone" checked style="accent-color:var(--acc);cursor:pointer">
+    <span style="color:var(--dim);font-size:10px">конус зрения (3D)</span>
+  </label>
+  <label class="row" style="cursor:pointer;margin-top:3px">
+    <input type="checkbox" id="chkSmellSphere" checked style="accent-color:var(--warn);cursor:pointer">
+    <span style="color:var(--dim);font-size:10px">сфера обоняния (3D)</span>
   </label>
   <label class="row" style="cursor:pointer;margin-top:3px">
     <input type="checkbox" id="chkTrail" checked style="accent-color:var(--good);cursor:pointer">
-    <span style="color:var(--dim);font-size:10px">трек маршрута на плоскости</span>
+    <span style="color:var(--dim);font-size:10px">3D-трек маршрута в объёме куба</span>
   </label>
   <input type="file" id="fileIn" accept="application/json,.json" hidden>
   <div class="hint">ЛКМ — добавить кучу · тащить муху — переместить · ПКМ — вращать · СКМ — сдвиг · колесо — зум · пробел — пауза</div>
@@ -180,6 +197,7 @@
 </script>
 
 <script type="module">
+// Код подготовлен к ревью: параметры собраны в CFG, HUD очищен от лишних метрик.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -187,31 +205,72 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
    1. КОНСТАНТЫ И УТИЛИТЫ
    ============================================================ */
 const CFG = {
-  GRID: 1000,
-  HALF_GRID: 500,
-  VISION_DEPTH: 18,
-  VISION_HALF: Math.PI / 3.4,
-  SMELL_R: 14,
-  HUNGER_RATE: 1.45,
-  ETA: 0.44,
-  EAT_R: 2.6,
-  EAT_TIME: 0.45,
-  EAT_HUNGER: 24,
-  FIXED_DT: 1 / 60,
-  MAX_POOPS: 2000,
-  CUBE_H: 1000,
-  CELL: 20,
-  TRAIL_MAX: 260,
-  NGLOM: 8,
-  NKC: 8192,
-  NKC_MIN: 0,
-  NKC_MAX: 9999999,
-  TARGET_FPS: 30,
-  NOUT: 4,
-  NCTX: 4,
-  HIST_LEN: 140
+  // --- Геометрия арены и пространственный хеш ---
+  GRID: 1000, // Размер арены по X и Y в условных клетках | диапазон: [200, 5000]
+  HALF_GRID: 500, // Половина стороны арены (смещение центра координат) | диапазон: [100, 2500]
+  CUBE_H: 1000, // Высота 3D-куба арены (потолок) | диапазон: [100, 5000]
+  CELL: 20, // Размер ячейки пространственного хеша (Hash) | диапазон: [5, 200]
+  MAX_POOPS: 2000, // Максимальное число активных куч на арене | диапазон: [10, 20000]
+  TRAIL_MAX: 130, // Максимальное число точек 3D-трека полёта/ходьбы | диапазон: [10, 5000]
+
+  // --- Сенсорика (зрение и обоняние) ---
+  VISION_DEPTH: 100, // Дальность зрения мухи в клетках | диапазон: [1, 500]
+  VISION_HALF: Math.PI / 4, // Половина угла обзора конуса зрения (рад) | диапазон: [0.0087, 1.5708]
+  SMELL_R: 50, // Радиус обонятельной сферы в клетках | диапазон: [0, 250]
+
+  // --- Гомеостаз и поедание ---
+  HUNGER_RATE: 1.45, // Скорость роста голода (% в секунду) | диапазон: [0, 25]
+  EAT_R: 3.8, // Радиус захвата кучи для поедания | диапазон: [0.5, 25]
+  EAT_TIME: 0.28, // Время поедания одной кучи (сек) | диапазон: [0.05, 5]
+  EAT_HUNGER: 24, // Снижение голода (%) за съеденную кучу | диапазон: [0, 100]
+
+  // --- Физика, производительность и пластичность (LTP/LTD) ---
+  FIXED_DT: 1 / 60, // Фиксированный шаг физики/симуляции (сек) | диапазон: [0.002, 0.1]
+  TARGET_FPS: 30, // Целевой FPS для автоподстройки числа синапсов | диапазон: [10, 120]
+  ETA: 0.44, // Базовая скорость обучения (learning rate) | диапазон: [0, 5]
+  PLAST_DAN_THR: 0.10, // Порог дофамина (DAN) для разделения LTP и LTD | диапазон: [0, 1]
+  PLAST_LTP_BASE: 0.45, // Базовый коэффициент усиления синапсов (LTP) | диапазон: [0, 10]
+  PLAST_LTP_KC: 5.2, // Вклад активности KC в усиление синапсов (LTP) | диапазон: [0, 25]
+  PLAST_LTD_BASE: 0.06, // Базовый коэффициент ослабления синапсов (LTD) | диапазон: [0, 10]
+  PLAST_LTD_KC: 1.85, // Вклад активности KC в ослабление синапсов (LTD) | диапазон: [0, 25]
+  PLAST_DELTA_SCALE: 3.6, // Масштаб шага пластичности Δw за такт | диапазон: [0, 20]
+  PLAST_W_MIN: 0.01, // Нижняя граница веса синапса KC→MBON | диапазон: [0, 0.5]
+  PLAST_W_MAX: 0.98, // Верхняя граница веса синапса KC→MBON | диапазон: [0.5, 1]
+
+  // --- Полёт, взлёт и посадка ---
+  AIR_TAKEOFF_NO_SMELL_T: 1.4, // Время без запаха/зрения до взлёта (сек) | диапазон: [0.1, 60]
+  AIR_FLIGHT_DUR: 36.0, // Номинальная длительность полёта (сек) | диапазон: [1, 300]
+  AIR_MIN_FLIGHT_DUR: 2.2, // Минимальное время полёта до разрешения посадки (сек) | диапазон: [0.2, 60]
+  AIR_MAX_FLIGHT_DUR: 42.0, // Максимальное время полёта до принудительной посадки (сек) | диапазон: [2, 600]
+  AIR_LANDING_PROB_PER_SEC: 0.08, // Базовая интенсивность вероятности посадки в секунду | диапазон: [0, 1]
+  AIR_APPROACH_DUR: 1.45, // Длительность фазы захода на посадку (сек) | диапазон: [0.2, 15]
+  AIR_GLIDE_SLOPE: 0.64, // Качество планирования (отношение снижения к горизонтали) | диапазон: [0.05, 5]
+  AIR_TARGET_CAPTURE_R: 135, // Радиус захвата цели для посадки в полёте | диапазон: [10, 500]
+  AIR_VERTICAL_LAND_R: 42, // Радиус перехода к отвесной посадке | диапазон: [2, 200]
+  AIR_DESCENT_SNAP_R: 19.0, // Радиус привязки к куче при касании пола | диапазон: [1, 100]
+  AIR_TAKEOFF_COOLDOWN: 1.2, // Пауза между посадкой и следующим взлётом (сек) | диапазон: [0, 30]
+  AIR_PARABOLA_APEX_RATIO: 0.68, // Отношение высоты апекса параболы к дистанции «земля-земля» | диапазон: [0.1, 2.5]
+  AIR_PARABOLA_MIN_APEX: 65.0, // Минимальная высота пика параболического броска | диапазон: [5, 500]
+  AIR_PARABOLA_MAX_APEX: 540.0, // Максимальная высота пика параболического броска | диапазон: [20, 960]
+
+  // --- Топология коннектома и история ---
+  NGLOM: 8, // Число обонятельных клубочков (PN/ORN каналов) | диапазон: [1, 8]
+  NKC: 8192, // Число клеток Кеньона (KC) на GPU | диапазон: [0, 65536]
+  NKC_MIN: 0, // Нижняя граница автоподстройки числа KC | диапазон: [0, 65536]
+  NKC_MAX: 9999999, // Верхний лимит числа KC в конфигурации | диапазон: [1, 9999999]
+  NOUT: 4, // Число моторных выходов коннектома (TURN, FWD, CAST, STOP) | диапазон: [1, 16]
+  NCTX: 4, // Размерность контекстного вектора (голод, зрение, запах, награда) | диапазон: [1, 16]
+  HIST_LEN: 140, // Длина буфера истории графиков коннектома | диапазон: [10, 2000]
+
+  // --- Спавн, скорость и тени ---
+  INITIAL_POOPS: 10, // Начальное число куч при старте симуляции | диапазон: [0, 500]
+  SPAWN_MIN: 260, // Минимальная координата начального спавна куч | диапазон: [0, 500]
+  SPAWN_MAX: 740, // Максимальная координата начального спавна куч | диапазон: [500, 1000]
+  SPEED_STEPS: [1, 2, 4, 8],
+  SHADOW_MAP_SIZE: 2048, // Разрешение теневой карты (px, степень 2) | диапазон: [512, 4096]
+  LEG_CLEARANCE: 1.92 // Высота подвеса тела мухи над поверхностью | диапазон: [0.5, 5]
 };
-let WOUT_W = CFG.NKC + CFG.NCTX + 1;
+let WOUT_W = CFG.NKC + CFG.NCTX + 1; // Ширина текстуры выходных весов (KC + контекст + bias) | диапазон: [2, 10000017]
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -233,6 +292,7 @@ const S = {
   paused: false,
   speed: 1,
   follow: true,
+  camMode: 'follow',
   poops: [],
   hash: new Map(),
   fly: { x: 500, y: 500, z: 1.05, surface: 'floor', h: 0, v: 0, hunger: 38, motivation: 0.5, learn: 0, peakLearn: 0 },
@@ -257,16 +317,49 @@ const S = {
   trailTimer: 0,
   eatFlash: 0,
   groomTimer: 0,
-  groomCooldown: 4.5,
+  groomCooldown: 1.2,
   groomPhase: 0,
   alt: 0,
+  vz: 0,
+  gravity: 16.5,
+  takeoffBoost: 0,
+  impactFlash: 0,
   airborne: false,
   hovering: false,
   hoverTimer: 0,
   airTimer: 0,
+  airElapsed: 0,
+  landingApproach: false,
+  landingApproachTimer: 0,
   takeoffCooldown: 0.8,
+  noStimTimer: 0,
+  aversionTimer: 0,
   airBaseHeading: 0,
-  surfaceTimer: 0
+  visFlightTarget: null,
+  verticalLanding: false,
+  ballisticArc: null,
+  landingStats: { attempts: 0, hits: 0, verticalHits: 0 },
+  surfaceTimer: 0,
+  mcns: { loaded: false, kcToMbonGain: 1, turnGain: 1, fwdGain: 1, castBias: 1, stopBias: 1 },
+  policyMode: 'mcns',
+  metrics: {
+    episodes: 0,
+    totalSearchTime: 0,
+    avgTimeToPoop: 0,
+    lastFoundTime: 0,
+    currentSearchStart: 0,
+    loops: 0,
+    lastHeadingBin: -1,
+    headingRepeat: 0,
+    ablation: {
+      mcns: { eaten: 0, timeSum: 0, loops: 0 },
+      heuristic: { eaten: 0, timeSum: 0, loops: 0 },
+      no_dan: { eaten: 0, timeSum: 0, loops: 0 },
+      no_kc_mbon: { eaten: 0, timeSum: 0, loops: 0 }
+    }
+  },
+  weightSnapshot: null,
+  lastExplain: 'запах:0.00 · зрение:0.00 · MBON:0.00 · каст:0.00'
 };
 
 const Hash = {
@@ -351,7 +444,7 @@ scene.add(new THREE.HemisphereLight(0xb8dcff, 0x1a261e, 1.15));
 const dirLight = new THREE.DirectionalLight(0xfff5e6, 2.35);
 dirLight.position.set(65, 115, 55);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.mapSize.set(CFG.SHADOW_MAP_SIZE, CFG.SHADOW_MAP_SIZE);
 dirLight.shadow.camera.near = 10;
 dirLight.shadow.camera.far = 340;
 const dCam = 75;
@@ -428,9 +521,9 @@ const cubeGroup = new THREE.Group();
 const wallMat = new THREE.MeshStandardMaterial({
   map: gridTex,
   transparent: true,
-  opacity: 0.14,
-  roughness: 0.85,
-  metalness: 0.08,
+  opacity: 0.28,
+  roughness: 0.82,
+  metalness: 0.10,
   side: THREE.DoubleSide,
   depthWrite: false
 });
@@ -457,7 +550,7 @@ trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
 trailGeo.setDrawRange(0, 0);
 const trailLine = new THREE.Line(
   trailGeo,
-  new THREE.LineBasicMaterial({ color: 0x6fe08a, transparent: true, opacity: 0.55 })
+  new THREE.LineBasicMaterial({ color: 0x6fe08a, transparent: true, opacity: 0.72 })
 );
 trailLine.frustumCulled = false;
 scene.add(trailLine);
@@ -469,6 +562,49 @@ const shadowBlob = new THREE.Mesh(
 shadowBlob.rotation.x = -Math.PI / 2;
 shadowBlob.position.y = 0.04;
 scene.add(shadowBlob);
+
+const targetReticle = new THREE.Group();
+targetReticle.visible = false;
+const retRing = new THREE.Mesh(
+  new THREE.RingGeometry(2.15, 2.65, 40),
+  new THREE.MeshBasicMaterial({ color: 0xff2a3c, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
+);
+retRing.rotation.x = -Math.PI / 2;
+const retInner = new THREE.Mesh(
+  new THREE.RingGeometry(0.65, 0.95, 28),
+  new THREE.MeshBasicMaterial({ color: 0xff5a68, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+);
+retInner.rotation.x = -Math.PI / 2;
+targetReticle.add(retRing, retInner);
+
+const retTicksGeo = new THREE.BufferGeometry();
+const retTicksVerts = new Float32Array([
+  -3.6, 0, 0,  -1.2, 0, 0,
+   1.2, 0, 0,   3.6, 0, 0,
+   0, 0, -3.6,  0, 0, -1.2,
+   0, 0,  1.2,  0, 0,  3.6
+]);
+retTicksGeo.setAttribute('position', new THREE.BufferAttribute(retTicksVerts, 3));
+const retTicks = new THREE.LineSegments(
+  retTicksGeo,
+  new THREE.LineBasicMaterial({ color: 0xff2a3c, transparent: true, opacity: 0.95 })
+);
+targetReticle.add(retTicks);
+
+const retBeamGeo = new THREE.BufferGeometry();
+retBeamGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const retBeamMat = new THREE.LineDashedMaterial({
+  color: 0xff3b4d,
+  transparent: true,
+  opacity: 0.85,
+  dashSize: 2.2,
+  gapSize: 1.8,
+  depthWrite: false
+});
+const retBeam = new THREE.Line(retBeamGeo, retBeamMat);
+retBeam.frustumCulled = false;
+scene.add(retBeam);
+scene.add(targetReticle);
 
 // --- Детальная 3D-модель дрозофилы ---
 const flyGroup = new THREE.Group();
@@ -705,7 +841,6 @@ for (const s of [-1, 1]) {
   wings.push({ pivot, s });
 }
 
-// Густые щетинки/волоски на груди и брюшке для лучшего качества силуэта
 const hairGeo = new THREE.CylinderGeometry(0.014, 0.004, 0.44, 5);
 for (let i = 0; i < 46; i++) {
   const ang = (i / 46) * Math.PI * 2;
@@ -833,9 +968,13 @@ smellSphere.add(smellSphereWire);
 smellSphere.position.y = 0.0;
 flyGroup.add(smellSphere);
 
+const MAX_VISION_DEG = 180; // Максимальный угол обзора слайдера зрения (град) | диапазон: [1, 180]
+const MAX_VISION_HALF = (MAX_VISION_DEG * Math.PI) / 360;
+
 function buildVisionConeGeometry(depth, halfAngle) {
-  const radius = Math.max(0.25, Math.tan(halfAngle) * depth);
-  const g = new THREE.ConeGeometry(radius, depth, 36, 1, true);
+  const clampedHalf = Math.min(halfAngle, MAX_VISION_HALF);
+  const radius = Math.max(0.25, Math.min(depth * 4.2, Math.tan(clampedHalf) * depth));
+  const g = new THREE.ConeGeometry(radius, depth, 48, 1, true);
   g.rotateX(-Math.PI * 0.5);
   g.translate(0, 0, depth * 0.5);
   return g;
@@ -878,9 +1017,20 @@ function rebuildSmellSphere() {
   smellSphereWire.geometry = new THREE.WireframeGeometry(nextGeo);
   oldGeo.dispose();
   oldWireGeo.dispose();
+  const s = (CFG.SMELL_R / 14) / 3;
+  for (let i = 0; i < S.poops.length; i++) {
+    const p = S.poops[i];
+    const wx = p.x - CFG.HALF_GRID;
+    const wz = p.y - CFG.HALF_GRID;
+    dummyGlow.position.set(wx, 0.05, wz);
+    dummyGlow.rotation.set(0, 0, 0);
+    dummyGlow.scale.set(p.scale * s, 1, p.scale * s);
+    dummyGlow.updateMatrix();
+    poopGlowInst.setMatrixAt(i, dummyGlow.matrix);
+  }
+  poopGlowInst.instanceMatrix.needsUpdate = true;
 }
 
-// --- Детализированные кучи ---
 function makePoopTextures() {
   const size = 1024;
   const c = document.createElement('canvas');
@@ -1022,7 +1172,7 @@ poopInst.count = 0;
 poopInst.frustumCulled = false;
 scene.add(poopInst);
 
-const glowGeo = new THREE.PlaneGeometry(CFG.SMELL_R * 2, CFG.SMELL_R * 2);
+const glowGeo = new THREE.PlaneGeometry((CFG.SMELL_R * 2) / 3, (CFG.SMELL_R * 2) / 3);
 glowGeo.rotateX(-Math.PI / 2);
 const glowMat = new THREE.ShaderMaterial({
   vertexShader: `
@@ -1041,7 +1191,7 @@ const glowMat = new THREE.ShaderMaterial({
       if (r >= 1.0) discard;
       float falloff = pow(1.0 - r, 1.85);
       vec3 col = mix(vec3(0.45, 0.25, 0.09), vec3(1.0, 0.72, 0.30), falloff);
-      gl_FragColor = vec4(col, falloff * 0.52);
+      gl_FragColor = vec4(col, falloff * 0.173333);
     }
   `,
   transparent: true,
@@ -1062,6 +1212,7 @@ function syncPoopInstance(idx, p) {
   const wx = p.x - CFG.HALF_GRID;
   const wz = p.y - CFG.HALF_GRID;
   const sc = p.scale;
+  const smellScale = (CFG.SMELL_R / 14) / 3;
 
   dummyPoop.position.set(wx, 0.45 * sc, wz);
   dummyPoop.rotation.set(p.rx, p.ry, p.rz);
@@ -1071,7 +1222,7 @@ function syncPoopInstance(idx, p) {
 
   dummyGlow.position.set(wx, 0.05, wz);
   dummyGlow.rotation.set(0, 0, 0);
-  dummyGlow.scale.set(sc, 1, sc);
+  dummyGlow.scale.set(sc * smellScale, 1, sc * smellScale);
   dummyGlow.updateMatrix();
   poopGlowInst.setMatrixAt(idx, dummyGlow.matrix);
 }
@@ -1085,10 +1236,12 @@ function flushPoopMatrices() {
 
 function addPoop(x, y) {
   if (S.poops.length >= CFG.MAX_POOPS) return;
+  const freshness = clamp01(rnd(0.35, 1.0));
   const p = {
     x, y,
     idx: S.poops.length,
     eat: 0, hit: 0, scale: 1.25,
+    freshness,
     rx: rnd(0, Math.PI * 2), ry: rnd(0, Math.PI * 2), rz: rnd(0, Math.PI * 2)
   };
   S.poops.push(p);
@@ -1120,7 +1273,7 @@ function clearPoops() {
 }
 
 /* ============================================================
-   4. GPU КОННЕКТОМ + ЖИВОЙ СНИМОК ВСЕХ 1024 СИНАПСОВ KC -> MBON
+   4. GPU КОННЕКТОМ + ЖИВОЙ СНИМОК ВСЕХ СИНАПСОВ KC -> MBON
    ============================================================ */
 const QV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`;
 
@@ -1143,13 +1296,21 @@ const GPU = {
   dwSnap: new Float32Array(CFG.NKC),
   params: {
     dan: { value: 0 },
-    eta: { value: CFG.ETA },
+    eta: { value: CFG.ETA * 2.6 },
     dt: { value: CFG.FIXED_DT },
     thr: { value: 0 },
     ctx: { value: new THREE.Vector4(0, 0, 0, 0) },
     kcDim: { value: CFG.NKC },
     glowDim: { value: CFG.NGLOM },
-    outDim: { value: CFG.NOUT }
+    outDim: { value: CFG.NOUT },
+    danThr: { value: CFG.PLAST_DAN_THR },
+    ltpBase: { value: CFG.PLAST_LTP_BASE },
+    ltpKc: { value: CFG.PLAST_LTP_KC },
+    ltdBase: { value: CFG.PLAST_LTD_BASE },
+    ltdKc: { value: CFG.PLAST_LTD_KC },
+    deltaScale: { value: CFG.PLAST_DELTA_SCALE },
+    wMin: { value: CFG.PLAST_W_MIN },
+    wMax: { value: CFG.PLAST_W_MAX }
   },
   meanW: 0, minW: 0, maxW: 0, strongFrac: 0, meanKC: 0, activeSynapses: 0, mb: 0,
   out: new Float32Array(CFG.NOUT),
@@ -1191,11 +1352,19 @@ function renderPass(mat, target) {
 }
 
 function disposeGPUAllocations() {
-  if (GPU.texWkc) GPU.texWkc.dispose();
-  if (GPU.texWout) GPU.texWout.dispose();
-  if (GPU.rtKC) GPU.rtKC.dispose();
-  if (GPU.rtWMB_A) GPU.rtWMB_A.dispose();
-  if (GPU.rtWMB_B) GPU.rtWMB_B.dispose();
+  if (GPU.texWkc) { GPU.texWkc.dispose(); GPU.texWkc = null; }
+  if (GPU.texWout) { GPU.texWout.dispose(); GPU.texWout = null; }
+  if (GPU.texPN) { GPU.texPN.dispose(); GPU.texPN = null; }
+  if (GPU.rtKC) { GPU.rtKC.dispose(); GPU.rtKC = null; }
+  if (GPU.rtMBON) { GPU.rtMBON.dispose(); GPU.rtMBON = null; }
+  if (GPU.rtOut) { GPU.rtOut.dispose(); GPU.rtOut = null; }
+  if (GPU.rtWMB_A) { GPU.rtWMB_A.dispose(); GPU.rtWMB_A = null; }
+  if (GPU.rtWMB_B) { GPU.rtWMB_B.dispose(); GPU.rtWMB_B = null; }
+  if (GPU.matKC) { GPU.matKC.dispose(); GPU.matKC = null; }
+  if (GPU.matMBON) { GPU.matMBON.dispose(); GPU.matMBON = null; }
+  if (GPU.matPlast) { GPU.matPlast.dispose(); GPU.matPlast = null; }
+  if (GPU.matOut) { GPU.matOut.dispose(); GPU.matOut = null; }
+  if (GPU.matCopy) { GPU.matCopy.dispose(); GPU.matCopy = null; }
 }
 
 function initGPU(preserveW = false) {
@@ -1216,14 +1385,14 @@ function initGPU(preserveW = false) {
     NET.dwRate = 0;
     GPU.ready = false;
     S.gpuReady = false;
-    el('vGpu').textContent = 'WebGL2 · 0 KC';
+    if (el('vGpu')) el('vGpu').textContent = 'WebGL2 · 0 KC';
     return;
   }
   WOUT_W = CFG.NKC + CFG.NCTX + 1;
   GPU.params.kcDim.value = CFG.NKC;
 
   if (!isWebGL2 || !gl.getExtension('EXT_color_buffer_float')) {
-    el('vGpu').textContent = 'CPU fallback';
+    if (el('vGpu')) el('vGpu').textContent = 'CPU fallback';
     return;
   }
 
@@ -1258,7 +1427,7 @@ function initGPU(preserveW = false) {
 
   const wmbInit = new Float32Array(CFG.NKC);
   for (let i = 0; i < CFG.NKC; i++) {
-    const fallback = 0.03 + Math.random() * 0.025;
+    const fallback = 0.012 + Math.random() * 0.012;
     wmbInit[i] = preserveW && prevSnap && prevSnap.length ? prevSnap[i % prevSnap.length] : fallback;
     GPU.wmbSnap[i] = wmbInit[i];
   }
@@ -1275,11 +1444,11 @@ function initGPU(preserveW = false) {
 
   GPU.texWkc = makeDataTex(wkcData, CFG.NGLOM, CFG.NKC);
   GPU.texWout = makeDataTex(woutData, WOUT_W, CFG.NOUT);
-  if (!GPU.texPN) GPU.texPN = makeDataTex(new Float32Array(CFG.NGLOM), CFG.NGLOM, 1);
+  GPU.texPN = makeDataTex(new Float32Array(CFG.NGLOM), CFG.NGLOM, 1);
 
   GPU.rtKC = makeRT(CFG.NKC, 1);
-  if (!GPU.rtMBON) GPU.rtMBON = makeRT(1, 1);
-  if (!GPU.rtOut) GPU.rtOut = makeRT(CFG.NOUT, 1);
+  GPU.rtMBON = makeRT(1, 1);
+  GPU.rtOut = makeRT(CFG.NOUT, 1);
   GPU.rtWMB_A = makeRT(CFG.NKC, 1);
   GPU.rtWMB_B = makeRT(CFG.NKC, 1);
 
@@ -1324,7 +1493,7 @@ function initGPU(preserveW = false) {
             float w = texture2D(uWkc, vec2((float(g) + 0.5) / uNGLOM, kc)).r;
             sum += w * pn;
           }
-          float v = 1.0 / (1.0 + exp(-5.0 * (sum - uThr * 0.72)));
+          float v = 1.0 / (1.0 + exp(-6.5 * (sum - uThr * 0.58)));
           gl_FragColor = vec4(v, 0.0, 0.0, 1.0);
         }
       `,
@@ -1356,7 +1525,7 @@ function initGPU(preserveW = false) {
             samples++;
           }
           float avg = samples > 0 ? sum / float(samples) : 0.0;
-          gl_FragColor = vec4(clamp(avg * 28.0, 0.0, 1.0), 0.0, 0.0, 1.0);
+          gl_FragColor = vec4(clamp(avg * 4.5, 0.0, 1.0), 0.0, 0.0, 1.0);
         }
       `,
       depthTest: false, depthWrite: false
@@ -1372,7 +1541,15 @@ function initGPU(preserveW = false) {
         uOldWMB: { value: null },
         uDAN: GPU.params.dan,
         uEta: GPU.params.eta,
-        uDt: GPU.params.dt
+        uDt: GPU.params.dt,
+        uDanThr: GPU.params.danThr,
+        uLtpBase: GPU.params.ltpBase,
+        uLtpKc: GPU.params.ltpKc,
+        uLtdBase: GPU.params.ltdBase,
+        uLtdKc: GPU.params.ltdKc,
+        uDeltaScale: GPU.params.deltaScale,
+        uWMin: GPU.params.wMin,
+        uWMax: GPU.params.wMax
       },
       vertexShader: QV,
       fragmentShader: `
@@ -1382,14 +1559,23 @@ function initGPU(preserveW = false) {
         uniform float uDAN;
         uniform float uEta;
         uniform float uDt;
+        uniform float uDanThr;
+        uniform float uLtpBase;
+        uniform float uLtpKc;
+        uniform float uLtdBase;
+        uniform float uLtdKc;
+        uniform float uDeltaScale;
+        uniform float uWMin;
+        uniform float uWMax;
         varying vec2 vUv;
         void main(){
           float oldw = texture2D(uOldWMB, vUv).r;
           float kc = texture2D(uKC, vUv).r;
-          float effDAN = max(uDAN, 0.12);
-          float delta = uEta * (0.08 + kc * 2.35) * effDAN * uDt;
-          float gate = clamp(uDAN, 0.0, 1.0);
-          float w = clamp(oldw + delta * gate, oldw, 0.98);
+          float rpe = uDAN - uDanThr;
+          float ltp = max(rpe, 0.0) * (uLtpBase + kc * uLtpKc);
+          float ltd = max(-rpe, 0.0) * (uLtdBase + kc * uLtdKc);
+          float delta = uEta * (ltp - ltd) * uDeltaScale * uDt;
+          float w = clamp(oldw + delta, uWMin, uWMax);
           gl_FragColor = vec4(w, 0.0, 0.0, 1.0);
         }
       `,
@@ -1422,7 +1608,7 @@ function initGPU(preserveW = false) {
         void main(){
           float oIdx = floor(vUv.x * uNOUT);
           float oCenter = (oIdx + 0.5) / uNOUT;
-          float wWidth = uNKC + 5.0;
+          float wWidth = uNKC + 5.0; // CFG.NCTX (4) + 1
           float stride = max(1.0, floor(uNKC / 256.0));
           float sum = 0.0;
           int samples = 0;
@@ -1463,14 +1649,14 @@ function initGPU(preserveW = false) {
   GPU.ready = true;
   S.gpuReady = true;
   GPU.activeSynapses = Math.max(1, Math.round(CFG.NKC * 0.12));
-  el('vGpu').textContent = `WebGL2 · ${CFG.NKC} KC`;
+  if (el('vGpu')) el('vGpu').textContent = `WebGL2 · ${CFG.NKC} KC`;
 }
 
 const pnScratch = new Float32Array(CFG.NGLOM);
 function uploadPN(drive, grad, learn) {
   for (let g = 0; g < CFG.NGLOM; g++) {
     const mod = 0.55 + 0.45 * Math.sin(g * 2.1 + 0.7 + learn * 3.0);
-    pnScratch[g] = clamp01(drive * mod + Math.max(0, grad) * 0.25 + 0.12 * learn);
+    pnScratch[g] = clamp01(drive * mod + Math.max(0, grad) * 0.28 + 0.18 + 0.14 * learn);
   }
   GPU.texPN.image.data.set(pnScratch);
   GPU.texPN.needsUpdate = true;
@@ -1483,21 +1669,22 @@ function readFullConnectomeSnapshot(elapsed) {
   let sumW = 0, minW = 1, maxW = 0, strong = 0, sumKC = 0, activeSyn = 0;
   for (let i = 0; i < CFG.NKC; i++) {
     const prev = GPU.wmbSnap[i];
-    const w = Math.max(prev, GPU.readWMB[i * 4]);
+    const rawW = GPU.readWMB[i * 4];
+    const w = clamp01(Number.isFinite(rawW) ? rawW : prev);
     const kc = GPU.readKC[i * 4];
-    GPU.dwSnap[i] = lerp(GPU.dwSnap[i], Math.max(0, (w - prev) / elapsed), 0.5);
+    GPU.dwSnap[i] = lerp(GPU.dwSnap[i], (w - prev) / elapsed, 0.5);
     GPU.wmbSnap[i] = w;
     GPU.kcSnap[i] = kc;
     sumW += w;
     sumKC += kc;
     if (w < minW) minW = w;
     if (w > maxW) maxW = w;
-    if (w > 0.35) strong++;
-    if (kc > 0.005 || GPU.dwSnap[i] > 0.0002 || w > 0.06) activeSyn++;
+    if (w > 0.22) strong++;
+    if (kc > 0.005 || Math.abs(GPU.dwSnap[i]) > 0.0002 || w > 0.06) activeSyn++;
   }
 
-  const newMean = Math.max(GPU.meanW, sumW / CFG.NKC);
-  NET.dwRate = lerp(NET.dwRate, Math.max(0, (newMean - GPU.meanW) / elapsed), 0.45);
+  const newMean = sumW / CFG.NKC;
+  NET.dwRate = lerp(NET.dwRate, (newMean - GPU.meanW) / elapsed, 0.45);
   GPU.meanW = newMean;
   GPU.minW = minW;
   GPU.maxW = maxW;
@@ -1511,9 +1698,22 @@ function netCompute(dt, s, ctx) {
 
   if (GPU.ready) {
     uploadPN(drive, s.grad, S.fly.learn);
-    const targetDAN = clamp01(s.reward * 0.95 + Math.max(0, s.grad) * 0.55 + s.smellC * 0.25 + 0.16 * ctx.hunger);
-    GPU.params.dan.value = lerp(GPU.params.dan.value, targetDAN, 1 - Math.exp(-dt * 8));
+    const rpeSignal = (S.lastReward - 0.12) + Math.max(0, s.grad) * 0.45;
+    const danScale = S.policyMode === 'no_dan' ? 0.0 : (S.mcns ? S.mcns.kcToMbonGain : 1);
+    const baseDan = S.lastReward < -0.2
+      ? 0.0
+      : (0.24 + rpeSignal * 0.95 + s.smellC * 0.22 + 0.10 * ctx.hunger * (S.mcns ? (S.mcns.hungerBias || 1) : 1));
+    const targetDAN = S.policyMode === 'no_dan' ? 0.0 : clamp01(baseDan * danScale);
+    GPU.params.dan.value = lerp(GPU.params.dan.value, targetDAN, 1 - Math.exp(-dt * 10));
     GPU.params.dt.value = dt;
+    GPU.params.danThr.value = CFG.PLAST_DAN_THR;
+    GPU.params.ltpBase.value = CFG.PLAST_LTP_BASE;
+    GPU.params.ltpKc.value = CFG.PLAST_LTP_KC;
+    GPU.params.ltdBase.value = CFG.PLAST_LTD_BASE;
+    GPU.params.ltdKc.value = CFG.PLAST_LTD_KC;
+    GPU.params.deltaScale.value = CFG.PLAST_DELTA_SCALE;
+    GPU.params.wMin.value = CFG.PLAST_W_MIN;
+    GPU.params.wMax.value = CFG.PLAST_W_MAX;
     GPU.params.ctx.value.set(ctx.hunger, ctx.vis, ctx.smell, ctx.reward);
 
     renderPass(GPU.matKC, GPU.rtKC);
@@ -1542,7 +1742,7 @@ function netCompute(dt, s, ctx) {
     HUNGER: clamp01(ctx.hunger),
     PN: clamp01(drive),
     KC: clamp01(NET.kcOn * 3.2),
-    MBON: clamp01(NET.MBON + S.fly.learn * 0.45),
+    MBON: clamp01(NET.MBON),
     DAN: NET.DAN,
     LH: clamp01(s.smellC * 0.85 + s.visC * 0.25 + S.fly.learn * 0.2),
     TURN: NET.out[0],
@@ -1565,6 +1765,23 @@ function netCompute(dt, s, ctx) {
   }
 }
 
+function updateOutputWeightsHebbian(rewardSignal) {
+  if (!GPU.ready || !GPU.texWout || !GPU.texWout.image || CFG.NKC <= 0) return;
+  if (Math.abs(rewardSignal) < 0.03) return;
+  const woutData = GPU.texWout.image.data;
+  const step = Math.max(1, Math.floor(CFG.NKC / 256));
+  const lr = 0.04 * rewardSignal;
+  for (let o = 0; o < CFG.NOUT; o++) {
+    const act = NET.out[o] - 0.5;
+    for (let i = 0; i < CFG.NKC; i += step) {
+      const kc = GPU.kcSnap[i] || 0;
+      const idx = o * WOUT_W + i;
+      woutData[idx] = clamp(woutData[idx] + lr * kc * act, -1.5, 1.5);
+    }
+  }
+  GPU.texWout.needsUpdate = true;
+}
+
 function gpuNetRead() {
   if (!GPU.ready || GPU.outFresh) return;
   renderer.readRenderTargetPixels(GPU.rtOut, 0, 0, CFG.NOUT, 1, GPU.readOut);
@@ -1572,9 +1789,11 @@ function gpuNetRead() {
     GPU.out[i] = GPU.readOut[i * 4];
     NET.out[i] = GPU.out[i];
   }
+  updateOutputWeightsHebbian(S.lastReward - 0.15 + S.sens.grad * 0.25);
   renderer.readRenderTargetPixels(GPU.rtMBON, 0, 0, 1, 1, GPU.readMB);
   GPU.mb = clamp01(GPU.readMB[0]);
-  NET.MBON = GPU.mb;
+  const mbonVal = S.policyMode === 'no_kc_mbon' ? 0.0 : GPU.mb;
+  NET.MBON = mbonVal;
   NET.kcOn = GPU.meanKC;
   NET.DAN = GPU.params.dan.value;
   NET.wMean = GPU.meanW;
@@ -1586,24 +1805,27 @@ function gpuNetRead() {
    ============================================================ */
 function sense(F) {
   const queryR = Math.max(CFG.VISION_DEPTH, CFG.SMELL_R);
-  const near = Hash.query(F.x, F.y, queryR);
+  const near = queryR > 90 ? S.poops : Hash.query(F.x, F.y, queryR);
   let smellC = 0, bestS = null, bestV = null;
   let gradX = 0, gradY = 0;
 
+  const altAtten = Math.exp(-Math.max(0, S.alt) / 45);
   for (const p of near) {
     const dx = p.x - F.x, dy = p.y - F.y;
+    const d3 = Math.hypot(dx, dy, S.alt);
     const d = Math.hypot(dx, dy);
-    if (d < CFG.SMELL_R && d > 0.001) {
-      const w = Math.pow(1 - d / CFG.SMELL_R, 1.35);
+    const q = (p.freshness ?? 0.7);
+    if (d3 < CFG.SMELL_R && d > 0.001) {
+      const w = Math.pow(1 - d3 / CFG.SMELL_R, 1.25) * altAtten * (0.45 + 0.75 * q);
       smellC += w;
       gradX += (dx / d) * w;
       gradY += (dy / d) * w;
-      if (!bestS || d < bestS.d) bestS = { d, ang: Math.atan2(dx, dy) };
+      if (!bestS || d3 < bestS.d) bestS = { d: d3, ang: Math.atan2(dx, dy), x: p.x, y: p.y };
     }
-    if (d > 0.001 && d <= CFG.VISION_DEPTH) {
+    if (d > 0.001 && d3 <= CFG.VISION_DEPTH) {
       const ang = Math.atan2(dx, dy);
-      if (Math.abs(wrap(ang - F.h)) < CFG.VISION_HALF) {
-        if (!bestV || d < bestV.d) bestV = { d, ang };
+      if (Math.abs(wrap(ang - F.h)) < Math.min(CFG.VISION_HALF, MAX_VISION_HALF)) {
+        if (!bestV || d3 < bestV.d) bestV = { d: d3, ang, x: p.x, y: p.y };
       }
     }
   }
@@ -1612,7 +1834,12 @@ function sense(F) {
 
   if (smellC > 0.02) {
     S.memAng = Math.atan2(gradX, gradY);
-    S.memStrength = Math.min(1, Math.max(S.memStrength, clamp01(smellC * 0.6)));
+    S.memStrength = Math.min(1, Math.max(S.memStrength, clamp01(smellC * 0.85)));
+  } else if (bestV) {
+    S.memAng = bestV.ang;
+    S.memStrength = Math.max(S.memStrength, 0.65);
+  } else {
+    S.memStrength = Math.max(0, S.memStrength * 0.992 - 0.0005);
   }
 
   S.smellHist.push(smellC);
@@ -1725,16 +1952,128 @@ function searchTarget(kind, F, learn, hunger) {
   }
 }
 
+function findBestLandingPoop(maxR = CFG.AIR_TARGET_CAPTURE_R) {
+  const F = S.fly;
+  if (!S.poops.length) return null;
+  if (S.visFlightTarget) {
+    let bestVis = null, bestVisD = maxR * 1.35;
+    for (const p of S.poops) {
+      const d = Math.hypot(p.x - S.visFlightTarget.x, p.y - S.visFlightTarget.y);
+      if (d < bestVisD) { bestVisD = d; bestVis = p; }
+    }
+    if (bestVis) return bestVis;
+  }
+  let best = null, bestScore = Infinity;
+  for (const p of S.poops) {
+    const d = Math.hypot(p.x - F.x, p.y - F.y);
+    if (d <= maxR) {
+      const angErr = Math.abs(wrap(Math.atan2(p.x - F.x, p.y - F.y) - F.h));
+      const score = d * (1 + angErr * 0.22);
+      if (score < bestScore) { bestScore = score; best = p; }
+    }
+  }
+  return best;
+}
+
+function startBallisticArc(targetX, targetY) {
+  const F = S.fly;
+  const startX = F.x;
+  const startY = F.y;
+  const startZ = Math.max(0, S.alt);
+  const dx = targetX - startX;
+  const dy = targetY - startY;
+  const dist = Math.hypot(dx, dy);
+  const apex = clamp(
+    Math.max(CFG.AIR_PARABOLA_MIN_APEX, dist * CFG.AIR_PARABOLA_APEX_RATIO, startZ + 38),
+    CFG.AIR_PARABOLA_MIN_APEX,
+    CFG.AIR_PARABOLA_MAX_APEX
+  );
+  const duration = clamp(1.35 + dist / 145 + apex / 260, 1.4, 8.5);
+  S.ballisticArc = {
+    startX, startY, startZ,
+    targetX, targetY,
+    apex,
+    elapsed: 0,
+    duration
+  };
+  S.airBaseHeading = Math.atan2(dx, dy);
+  F.h = S.airBaseHeading;
+}
+
+function evalBallisticZ(arc, u) {
+  const t = clamp01(u);
+  return lerp(arc.startZ, 0, t) + 4 * arc.apex * t * (1 - t);
+}
+
+function beginLandingApproach(reason = 'approach') {
+  if (!S.airborne) return;
+  if (!S.landingApproach) {
+    S.landingApproach = true;
+    S.landingApproachTimer = CFG.AIR_APPROACH_DUR;
+    S.landingStats.attempts++;
+    const targetPoop = findBestLandingPoop(CFG.AIR_TARGET_CAPTURE_R * 1.65);
+    if (targetPoop) {
+      S.visFlightTarget = { x: targetPoop.x, y: targetPoop.y };
+      const d = Math.hypot(targetPoop.x - S.fly.x, targetPoop.y - S.fly.y);
+      S.verticalLanding = d <= CFG.AIR_VERTICAL_LAND_R * 0.45;
+      startBallisticArc(targetPoop.x, targetPoop.y);
+    } else {
+      S.verticalLanding = false;
+      const fallbackX = clamp(S.fly.x + Math.sin(S.fly.h) * 140, 20, CFG.GRID - 20);
+      const fallbackY = clamp(S.fly.y + Math.cos(S.fly.h) * 140, 20, CFG.GRID - 20);
+      startBallisticArc(fallbackX, fallbackY);
+    }
+  }
+  S.airBaseHeading = wrap(S.airBaseHeading + Math.sin(S.t * 1.4) * 0.25);
+  S.takeoffBoost = 0;
+  return reason;
+}
+
+function finishLandingToFloor() {
+  const F = S.fly;
+  const wasApproaching = S.landingApproach || S.landingStats.attempts > 0;
+  let hitPoop = null;
+  let hitDist = Infinity;
+  for (const p of S.poops) {
+    const d = Math.hypot(p.x - F.x, p.y - F.y);
+    if (d < hitDist) { hitDist = d; hitPoop = p; }
+  }
+  if (hitPoop && hitDist <= CFG.AIR_DESCENT_SNAP_R) {
+    F.x = hitPoop.x;
+    F.y = hitPoop.y;
+    if (wasApproaching) {
+      S.landingStats.hits++;
+      if (S.verticalLanding) S.landingStats.verticalHits++;
+    }
+  }
+  S.airborne = false;
+  S.landingApproach = false;
+  S.verticalLanding = false;
+  S.landingApproachTimer = 0;
+  S.airTimer = 0;
+  S.airElapsed = 0;
+  S.alt = 0;
+  S.vz = 0;
+  S.visFlightTarget = null;
+  S.ballisticArc = null;
+  F.surface = 'floor';
+  F.v = 0;
+  S.groomCooldown = 2.0;
+  S.takeoffCooldown = Math.max(CFG.AIR_TAKEOFF_COOLDOWN, 1.8);
+  flyGroup.position.y = CFG.LEG_CLEARANCE;
+}
+
 function behave(dt, s) {
   const F = S.fly;
   const mot = Math.max(0.55, F.motivation);
   const A = NET.act;
-  const learnedness = Math.max(F.learn, A.MBON);
+  const effectiveMbon = S.policyMode === 'no_kc_mbon' ? 0 : A.MBON;
+  const learnedness = S.policyMode === 'heuristic' ? 0.35 : Math.max(F.learn, effectiveMbon);
   const hunger = F.hunger / 100;
 
   if (S.eating) {
     S.airborne = false;
-        S.airTimer = 0;
+    S.airTimer = 0;
     F.surface = 'floor';
     S.alt = lerp(S.alt, 0, 1 - Math.exp(-dt * 12));
     F.v = lerp(F.v, 0, 1 - Math.exp(-dt * 14));
@@ -1745,131 +2084,454 @@ function behave(dt, s) {
     return;
   }
 
+  const hasPoops = S.poops.length > 0;
+
+  if ((S.airborne || hasPoops) && S.groomTimer > 0) {
+    S.groomTimer = 0;
+  }
+
   if (S.groomTimer > 0) {
     S.groomTimer -= dt;
     S.groomPhase += dt * 16;
-    F.v = lerp(F.v, 0, 1 - Math.exp(-dt * 12));
-    S.mode = S.airborne ? 'полёт·груминг' : 'груминг';
+    F.v = lerp(F.v, 0, 1 - Math.exp(-dt * 14));
+    S.mode = 'груминг';
     S.turnRate = 0;
     return;
   }
 
   S.groomCooldown -= dt;
-  if (!s.bestV && !s.bestS && S.groomCooldown <= 0) {
-    S.groomTimer = rnd(1.5, 2.6);
-    S.groomCooldown = rnd(5.5, 10.5);
+  const farFromPoop = !s.bestV && (!s.bestS || s.bestS.d > CFG.SMELL_R * 0.65);
+  if (!S.airborne && F.surface !== 'air' && farFromPoop && S.groomCooldown <= 0) {
+    S.groomTimer = rnd(2.2, 3.6);
+    S.groomCooldown = rnd(2.2, 4.2);
     S.groomPhase = 0;
-    S.mode = S.airborne ? 'полёт·груминг' : 'груминг';
+    S.mode = 'груминг';
     return;
   }
 
-  
+  if (hasPoops && F.surface === 'ceiling' && !S.airborne) {
+    F.surface = 'air';
+    S.airborne = true;
+    S.airTimer = 2.0;
+  }
 
   let desired = F.h;
   let speedTarget = 2.6;
   let mode = 'поиск';
 
-  if (s.bestV) {
-    desired = s.bestV.ang;
-    speedTarget = (4.8 + 5.2 * learnedness + 2.4 * A.FWD) * mot;
-    mode = 'зрение';
-  } else if (s.bestS) {
-    const wobble = Math.sin(S.t * 3.2) * 0.32 * (1 - 0.82 * learnedness);
-    desired = s.bestS.ang + wobble;
-    speedTarget = (3.9 + 4.6 * learnedness + 2.1 * A.FWD) * mot;
-    mode = 'запах';
+  if (S.aversionTimer > 0) {
+    S.aversionTimer = Math.max(0, S.aversionTimer - dt);
+    desired = wrap(F.h + Math.PI * 0.85);
+    speedTarget = (5.8 + 2.4 * mot);
+    mode = 'избегание';
   } else {
-    S.stratTimer -= dt;
-    if (S.stratTimer <= 0) {
-      S.stratTimer = S.stratDur;
-      S.stratKind = pickSearchMode(learnedness);
-      S.stratDur = 1.8 + Math.random() * 2.6;
-      S.stratBase = F.h + rnd(-Math.PI, Math.PI);
-      const meta = SEARCH_MODES.find(m => m.id === S.stratKind);
-      if (meta && meta.air && !S.airborne && S.takeoffCooldown <= 0) {
+    if (s.bestV) {
+      S.noStimTimer = 0;
+      desired = s.bestV.ang;
+      speedTarget = (7.5 + 6.5 * learnedness + 3.0 * A.FWD) * mot;
+      mode = 'зрение';
+      if (s.bestV.d > 100) {
+        if (!S.visFlightTarget) {
+          S.visFlightTarget = { x: s.bestV.x, y: s.bestV.y };
+        } else {
+          S.visFlightTarget.x = s.bestV.x;
+          S.visFlightTarget.y = s.bestV.y;
+        }
+        if (!S.airborne && F.surface !== 'air') {
+          S.airborne = true;
+          S.landingApproach = false;
+          S.landingApproachTimer = 0;
+          S.airElapsed = 0;
+          F.surface = 'air';
+          S.airTimer = CFG.AIR_MAX_FLIGHT_DUR;
+          S.airBaseHeading = s.bestV.ang;
+          F.h = s.bestV.ang;
+          S.noStimTimer = 0;
+          S.vz = 155.0;
+          S.takeoffBoost = 2.4;
+          F.v = Math.max(F.v, 48.0);
+          startBallisticArc(s.bestV.x, s.bestV.y);
+        }
+      }
+      if (S.airborne && s.bestV.d < CFG.AIR_TARGET_CAPTURE_R * 1.15 && !S.landingApproach) { beginLandingApproach('vis_target'); }
+    } else if (s.bestS) {
+      S.noStimTimer = 0;
+      const wobble = Math.sin(S.t * 3.2) * 0.16 * (1 - 0.85 * learnedness);
+      desired = s.bestS.ang + wobble;
+      speedTarget = (6.4 + 5.8 * learnedness + 2.6 * A.FWD) * mot;
+      mode = 'запах';
+      if (S.airborne && s.bestS.d < CFG.AIR_TARGET_CAPTURE_R * 0.48 && S.alt < 26 && !S.landingApproach) { beginLandingApproach('smell_target'); }
+    } else if (S.memStrength > 0.16 && (learnedness > 0.15 || s.grad > 0.02)) {
+      S.noStimTimer += dt * 0.4;
+      desired = wrap(S.memAng + Math.sin(S.t * 2.2) * 0.25 * (1 - learnedness));
+      speedTarget = (4.8 + 4.2 * learnedness + 2.0 * A.FWD) * mot;
+      mode = S.airborne ? 'полёт·память' : 'память·след';
+    } else {
+      S.noStimTimer += dt;
+      S.stratTimer -= dt;
+      if (S.stratTimer <= 0) {
+        S.stratTimer = S.stratDur;
+        S.stratKind = pickSearchMode(learnedness);
+        S.stratDur = 1.8 + Math.random() * 2.6;
+        S.stratBase = F.h + rnd(-Math.PI, Math.PI);
+        const stratMeta = SEARCH_MODES.find(m => m.id === S.stratKind);
+        if (!S.airborne && F.surface === 'floor' && S.takeoffCooldown <= 0 && stratMeta && stratMeta.air) {
+          S.airborne = true;
+          S.landingApproach = false;
+          S.verticalLanding = false;
+          S.landingApproachTimer = 0;
+          S.airElapsed = 0;
+          F.surface = 'air';
+          S.airTimer = CFG.AIR_MAX_FLIGHT_DUR;
+          S.airBaseHeading = F.h;
+          S.takeoffCooldown = CFG.AIR_TAKEOFF_COOLDOWN;
+          S.noStimTimer = 0;
+          S.vz = 115.0;
+          S.takeoffBoost = 2.6;
+          F.v = Math.max(F.v, 48.0);
+        }
+      }
+      if (!S.airborne && F.surface === 'floor' && S.takeoffCooldown <= 0 &&
+          (S.noStimTimer >= CFG.AIR_TAKEOFF_NO_SMELL_T || (hasPoops && !s.bestV && Math.random() < dt * 0.55))) {
         S.airborne = true;
-        S.airTimer = rnd(3.6, 6.8);
-        S.takeoffCooldown = rnd(5.5, 9.5);
-        S.airBaseHeading = F.h + rnd(-0.6, 0.6);
+        S.landingApproach = false;
+        S.verticalLanding = false;
+        S.landingApproachTimer = 0;
+        S.airElapsed = 0;
+        F.surface = 'air';
+        S.airTimer = CFG.AIR_MAX_FLIGHT_DUR;
+        S.airBaseHeading = F.h;
+        S.takeoffCooldown = CFG.AIR_TAKEOFF_COOLDOWN;
+        S.noStimTimer = 0;
+        S.stratKind = 'dive';
+        S.vz = 128.0;
+        S.takeoffBoost = 2.8;
+        F.v = Math.max(F.v, 52.0);
       }
+      const st = searchTarget(S.stratKind, F, learnedness, hunger);
+      const netTurnBias = (A.TURN - 0.5) * 1.4 * (S.policyMode === 'no_kc_mbon' ? 0.3 : 1.0);
+      const netCastBoost = 0.7 + 0.75 * A.CAST + 0.35 * effectiveMbon;
+      desired = wrap(st.ang + netTurnBias * 0.35);
+      speedTarget = st.spd * (0.78 + 0.4 * mot) * netCastBoost;
+      mode = S.airborne ? `полёт·${S.stratKind}` : `поиск·${S.stratKind}`;
     }
-    // Дополнительный редкий взлёт или зависание при долгом поиске без цели
-    if (!S.airborne && S.takeoffCooldown <= 0 && Math.random() < dt * 0.12) {
-      S.airborne = true;
-      F.surface = 'air';
-      S.stratKind = 'patrol';
-      S.airTimer = rnd(4.5, 8.0);
-      S.takeoffCooldown = rnd(8.0, 14.0);
-      S.airBaseHeading = F.h + rnd(-0.35, 0.35);
-    }
-    // Переход на стенки или потолок куба при ползании
-    S.surfaceTimer = (S.surfaceTimer || 0) + dt;
-    if (!S.airborne && S.surfaceTimer > 3.2 && Math.random() < dt * 0.22) {
-      S.surfaceTimer = 0;
-      const nearX0 = F.x < 35, nearX1 = F.x > CFG.GRID - 35;
-      const nearY0 = F.y < 35, nearY1 = F.y > CFG.GRID - 35;
-      if (F.surface === 'floor') {
-        if (nearX0) F.surface = 'wallX0';
-        else if (nearX1) F.surface = 'wallX1';
-        else if (nearY0) F.surface = 'wallY0';
-        else if (nearY1) F.surface = 'wallY1';
-      } else if (F.surface.startsWith('wall')) {
-        F.surface = Math.random() < 0.45 ? 'ceiling' : 'floor';
-      } else {
-        F.surface = 'floor';
-      }
-    }
-    const st = searchTarget(S.stratKind, F, learnedness, hunger);
-    desired = st.ang;
-    speedTarget = st.spd * (0.78 + 0.4 * mot);
-    mode = S.airborne ? `полёт·${S.stratKind}` : `поиск·${S.stratKind}`;
   }
 
-  const margin = 25;
-  if (F.x < margin) desired = Math.PI / 2;
-  else if (F.x > CFG.GRID - margin) desired = -Math.PI / 2;
-  if (F.y < margin) desired = 0;
-  else if (F.y > CFG.GRID - margin) desired = Math.PI;
+  const isWall = Boolean(F.surface && F.surface.startsWith('wall'));
+  const margin = 12;
+  if (!isWall && !s.bestV && !s.bestS) {
+    if (F.x < margin) desired = Math.PI / 2;
+    else if (F.x > CFG.GRID - margin) desired = -Math.PI / 2;
+    if (F.y < margin) desired = 0;
+    else if (F.y > CFG.GRID - margin) desired = Math.PI;
+  }
+  if (isWall) {
+    if (hasPoops && ((s.bestV && s.bestV.d < 22) || (s.bestS && s.bestS.d < 18) || S.alt < 12)) {
+      desired = Math.PI;
+    } else {
+      desired = 0;
+    }
+    speedTarget = Math.max(speedTarget, 5.2);
+  }
 
   const err = wrap(desired - F.h);
-  const turnRate = clamp(err * 8.5, -7.5, 7.5) * (0.75 + 0.4 * A.TURN);
+  const castBias = (!s.bestV && !s.bestS) ? (0.7 + 0.6 * A.CAST) : 1.0;
+  const airManeuverBoost = S.airborne ? (S.landingApproach ? 2.15 : 1.55) : 1.25;
+  const turnRate = clamp(err * 13.5 * airManeuverBoost, -15.5, 15.5) * (0.85 + 0.45 * A.TURN) * (S.mcns ? S.mcns.turnGain : 1) * castBias;
   F.h = wrap(F.h + turnRate * dt);
-  F.v = lerp(F.v, speedTarget, 1 - Math.exp(-dt * 7));
-  if (S.airborne) {
-    const cruiseSpeed = 11.5;
-    F.v = lerp(F.v, cruiseSpeed, 1 - Math.exp(-dt * 7.5));
-    const targetH = S.airBaseHeading;
-    F.h = wrap(lerp(F.h, targetH, 1 - Math.exp(-dt * 2.4)));
+  const mcnsFwd = S.mcns ? S.mcns.fwdGain : 1;
+  const mcnsStop = S.mcns ? S.mcns.stopBias : 1;
+  F.v = lerp(F.v, speedTarget * mcnsFwd * clamp(1 - A.STOP * 0.35 * mcnsStop, 0.35, 1.15), 1 - Math.exp(-dt * 7));
+  if (S.visFlightTarget) {
+    const dxT = S.visFlightTarget.x - F.x;
+    const dyT = S.visFlightTarget.y - F.y;
+    const distT = Math.hypot(dxT, dyT);
+    const matchedPoop = S.poops.find(p => Math.hypot(p.x - S.visFlightTarget.x, p.y - S.visFlightTarget.y) < 22);
+    if (matchedPoop) {
+      S.visFlightTarget.x = lerp(S.visFlightTarget.x, matchedPoop.x, 1 - Math.exp(-dt * 18));
+      S.visFlightTarget.y = lerp(S.visFlightTarget.y, matchedPoop.y, 1 - Math.exp(-dt * 18));
+    }
+    if (!matchedPoop || distT < CFG.EAT_R * 0.85) {
+      if (matchedPoop && distT < CFG.EAT_R + 4.2 && S.alt < 9.5) {
+        F.x = matchedPoop.x;
+        F.y = matchedPoop.y;
+        finishLandingToFloor();
+      } else {
+        S.visFlightTarget = null;
+      }
+    } else {
+      const angT = Math.atan2(dxT, dyT);
+      S.airBaseHeading = angT;
+      const steerRate = S.landingApproach ? 36.0 : 24.0;
+      F.h = wrap(lerp(F.h, angT, 1 - Math.exp(-dt * steerRate)));
+      if (distT < CFG.AIR_TARGET_CAPTURE_R * 1.1 && !S.landingApproach) {
+        beginLandingApproach('vis_flight_land');
+      }
+    }
   }
-  F.x = clamp(F.x + Math.sin(F.h) * F.v * dt, 1.5, CFG.GRID - 1.5);
-  F.y = clamp(F.y + Math.cos(F.h) * F.v * dt, 1.5, CFG.GRID - 1.5);
+
+  if (S.airborne) {
+    const cruiseSpeed = Math.max(72.0, speedTarget * 5.65);
+    F.v = lerp(F.v, cruiseSpeed, 1 - Math.exp(-dt * 12.0));
+    if (!S.visFlightTarget) {
+      S.airBaseHeading = wrap(S.airBaseHeading + turnRate * dt * 0.45);
+      F.h = wrap(lerp(F.h, S.airBaseHeading, 1 - Math.exp(-dt * 3.2)));
+    }
+  }
 
   S.takeoffCooldown = Math.max(0, S.takeoffCooldown - dt);
-  let targetAlt = 0;
+  const wallInset = 2.2;
+  const ceilClear = 3.2;
   if (S.airborne) {
     F.surface = 'air';
-    S.airTimer -= dt;
-    const closeTarget = (s.bestV && s.bestV.d < 7.5) || (s.bestS && s.bestS.d < 5.5) || s.smellC > 0.55;
-    if (closeTarget || S.airTimer <= 0) {
-      S.airborne = false;
-            F.surface = 'floor';
-      targetAlt = 0;
+    S.airElapsed += dt;
+    S.airTimer = Math.max(0, CFG.AIR_MAX_FLIGHT_DUR - S.airElapsed);
+    S.takeoffBoost = Math.max(0, S.takeoffBoost - dt * 0.85);
+    S.impactFlash = Math.max(0, S.impactFlash - dt * 2.5);
+
+    const canLandByTime = S.airElapsed >= CFG.AIR_MIN_FLIGHT_DUR;
+    const landingProbPerSec = canLandByTime
+      ? Math.min(1.0, S.airElapsed * CFG.AIR_LANDING_PROB_PER_SEC)
+      : 0.0;
+    const closeTarget = canLandByTime && S.alt < 95 && ((s.bestV && s.bestV.d < 32) || (s.bestS && s.bestS.d < 24));
+
+    if (!S.landingApproach) {
+      if (S.airElapsed >= CFG.AIR_MAX_FLIGHT_DUR || closeTarget || (canLandByTime && Math.random() < landingProbPerSec * dt)) {
+        beginLandingApproach(S.airElapsed >= CFG.AIR_MAX_FLIGHT_DUR ? 'max_time' : 'prob');
+      }
     } else {
-      const climbT = clamp01((8.0 - S.airTimer) / 2.2);
-      targetAlt = 9.5 * climbT + Math.sin(S.t * 1.1) * 0.45;
+      S.landingApproachTimer = Math.max(0, S.landingApproachTimer - dt);
+    }
+
+    const isApproaching = S.landingApproach || closeTarget;
+    const lockPoop = isApproaching ? findBestLandingPoop(CFG.AIR_TARGET_CAPTURE_R * 1.65) : null;
+    if (lockPoop) {
+      S.visFlightTarget = { x: lockPoop.x, y: lockPoop.y };
+    }
+    const distToLock = lockPoop ? Math.hypot(lockPoop.x - F.x, lockPoop.y - F.y) : Infinity;
+    const isVerticalDesc = Boolean(isApproaching && lockPoop && (distToLock <= CFG.AIR_VERTICAL_LAND_R || S.verticalLanding));
+    if (isVerticalDesc) S.verticalLanding = true;
+
+    const takeoffClimbSpeed = 240.0;
+    const landingRatio = isVerticalDesc ? 1.55 : 1.95;
+    const landingDescentSpeed = takeoffClimbSpeed * landingRatio;
+    const boostSpd = isApproaching ? 0 : 88.0 * S.takeoffBoost;
+    const glideSlope = isVerticalDesc ? 3.8 : CFG.AIR_GLIDE_SLOPE;
+    const glideForwardMin = Math.max(42.0, landingDescentSpeed / Math.max(0.65, glideSlope));
+    const forwardSpd = isVerticalDesc
+      ? Math.min(28.0, Math.max(4.0, distToLock * 4.5))
+      : ((isApproaching ? Math.max(glideForwardMin, F.v * 3.8) : Math.max(82.0, F.v * 4.4)) + boostSpd);
+
+    const g = S.gravity;
+    const climbWave = Math.sin(S.t * 0.55) * 140.0 + Math.cos(S.t * 0.21) * 180.0;
+    const cruiseCeilingTarget = clamp(CFG.CUBE_H * 0.72 + climbWave, 140.0, CFG.CUBE_H - ceilClear - 8.0);
+    const distToTarget = S.visFlightTarget ? Math.hypot(S.visFlightTarget.x - F.x, S.visFlightTarget.y - F.y) : null;
+    const holdAltitudeForCapture = Boolean(!isVerticalDesc && S.visFlightTarget && distToTarget !== null && distToTarget > CFG.AIR_VERTICAL_LAND_R && S.alt < Math.max(6.0, distToTarget * 0.28));
+    const lowFlare = isApproaching && S.alt < 5.0 ? Math.max(0.28, S.alt / 5.0) : 1.0;
+    const flareFactor = isApproaching && S.alt < 18.0 ? clamp01(S.alt / 18.0) * lowFlare : 1.0;
+    const glideRate = holdAltitudeForCapture
+      ? Math.max(6.0, forwardSpd * 0.16)
+      : (isVerticalDesc
+          ? Math.max(44.0, Math.min(landingDescentSpeed * 0.92, S.alt * 7.2 + 32.0))
+          : Math.min(landingDescentSpeed, forwardSpd * glideSlope) * (0.58 + 0.42 * flareFactor));
+    const altErr = cruiseCeilingTarget - S.alt;
+    const wingLift = isApproaching
+      ? (g - glideRate * 0.35)
+      : (g + clamp(altErr * 1.45, -g * 1.6, g * 4.2));
+    const thrustUp = isApproaching ? 0 : S.takeoffBoost * takeoffClimbSpeed * 0.65;
+    S.vz += (wingLift + thrustUp - g) * dt;
+    const climbCmd = clamp(altErr * 2.1 + S.takeoffBoost * 95.0, -takeoffClimbSpeed * 0.85, takeoffClimbSpeed * 1.45);
+    const targetVz = isApproaching ? -glideRate : climbCmd;
+    S.vz = clamp(lerp(S.vz, targetVz, 1 - Math.exp(-dt * 7.5)) * Math.exp(-dt * 0.12), -landingDescentSpeed * 1.15, takeoffClimbSpeed * 1.85);
+
+    const aimPoop = lockPoop || S.visFlightTarget;
+    let nextAlt;
+    let nx, ny;
+    let horizSpd = isVerticalDesc ? forwardSpd : Math.sqrt(Math.max(12.0, forwardSpd * forwardSpd - S.vz * S.vz * 0.04));
+
+    if (aimPoop && !S.ballisticArc) {
+      startBallisticArc(aimPoop.x, aimPoop.y);
+    }
+
+    if (S.ballisticArc) {
+      const arc = S.ballisticArc;
+      if (aimPoop) {
+        arc.targetX = lerp(arc.targetX, aimPoop.x, 1 - Math.exp(-dt * 12));
+        arc.targetY = lerp(arc.targetY, aimPoop.y, 1 - Math.exp(-dt * 12));
+      }
+      arc.elapsed += dt;
+      const u = clamp01(arc.elapsed / arc.duration);
+      const prevZ = S.alt;
+      nextAlt = clamp(evalBallisticZ(arc, u), 0, CFG.CUBE_H - ceilClear);
+      S.vz = (nextAlt - prevZ) / Math.max(dt, 1e-4);
+
+      const easeU = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      nx = lerp(arc.startX, arc.targetX, easeU);
+      ny = lerp(arc.startY, arc.targetY, easeU);
+      const ddx = arc.targetX - nx;
+      const ddy = arc.targetY - ny;
+      if (Math.hypot(ddx, ddy) > 0.05) {
+        F.h = Math.atan2(ddx, ddy);
+        S.airBaseHeading = F.h;
+      }
+      horizSpd = Math.hypot(nx - F.x, ny - F.y) / Math.max(dt, 1e-4);
+      if (u >= 0.94 || (nextAlt <= 0.85 && u > 0.72)) {
+        nx = arc.targetX;
+        ny = arc.targetY;
+        nextAlt = 0;
+        S.vz = 0;
+      }
+    } else {
+      nextAlt = isApproaching
+        ? Math.max(0, S.alt - glideRate * dt * (S.alt < 2.2 ? (0.68 + 0.32 * (S.alt / 2.2)) : 1.0))
+        : (S.alt + S.vz * dt);
+      nx = F.x + Math.sin(F.h) * horizSpd * dt;
+      ny = F.y + Math.cos(F.h) * horizSpd * dt;
+    }
+
+    const triggerImpact = (impactSpeed, surfName, reflectH) => {
+      S.impactFlash = clamp01(impactSpeed / 22);
+      F.v = Math.max(5.2, F.v * 0.55);
+      S.surfaceTimer = 0;
+      if (Math.random() < 0.5) {
+        F.h = wrap(reflectH + rnd(-0.35, 0.35));
+        S.airBaseHeading = F.h;
+        S.vz = surfName === 'ceiling' ? -Math.abs(S.vz) * 0.55 : Math.max(4.5, S.vz * 0.45);
+        S.airborne = true;
+        F.surface = 'air';
+      } else {
+        S.airborne = false;
+        S.landingApproach = false;
+        S.landingApproachTimer = 0;
+        F.surface = surfName;
+        S.vz = 0;
+        F.h = surfName === 'ceiling' ? Math.PI : 0;
+      }
+    };
+
+    if (nx <= wallInset) {
+      F.x = wallInset;
+      S.alt = clamp(nextAlt, 1.5, CFG.CUBE_H - ceilClear);
+      triggerImpact(Math.hypot(horizSpd, S.vz), 'wallX0', Math.PI / 2);
+    } else if (nx >= CFG.GRID - wallInset) {
+      F.x = CFG.GRID - wallInset;
+      S.alt = clamp(nextAlt, 1.5, CFG.CUBE_H - ceilClear);
+      triggerImpact(Math.hypot(horizSpd, S.vz), 'wallX1', -Math.PI / 2);
+    } else if (ny <= wallInset) {
+      F.y = wallInset;
+      S.alt = clamp(nextAlt, 1.5, CFG.CUBE_H - ceilClear);
+      triggerImpact(Math.hypot(horizSpd, S.vz), 'wallY0', 0);
+    } else if (ny >= CFG.GRID - wallInset) {
+      F.y = CFG.GRID - wallInset;
+      S.alt = clamp(nextAlt, 1.5, CFG.CUBE_H - ceilClear);
+      triggerImpact(Math.hypot(horizSpd, S.vz), 'wallY1', Math.PI);
+    } else {
+      F.x = nx;
+      F.y = ny;
+      const ceilInset = 1.92;
+      if (nextAlt >= CFG.CUBE_H - ceilInset) {
+        S.alt = CFG.CUBE_H - ceilClear;
+        triggerImpact(Math.abs(S.vz) + forwardSpd * 0.25, 'ceiling', wrap(F.h + Math.PI));
+      } else if (nextAlt <= 1.25 || (S.ballisticArc && S.ballisticArc.elapsed >= S.ballisticArc.duration * 0.94)) {
+        let snapP = null, snapD = CFG.EAT_R + 12.0;
+        for (const p of S.poops) {
+          const d = Math.hypot(p.x - F.x, p.y - F.y);
+          if (d < snapD) { snapD = d; snapP = p; }
+        }
+        if (snapP) { F.x = snapP.x; F.y = snapP.y; }
+        S.alt = 0;
+        S.vz = 0;
+        finishLandingToFloor();
+      } else {
+        S.alt = nextAlt;
+        if (S.landingApproach && S.landingApproachTimer <= 0 && S.alt > 0.35) {
+          S.alt = Math.max(0, S.alt - Math.max(24.0, forwardSpd * 0.45) * dt);
+          if (S.alt <= 0.25) finishLandingToFloor();
+        }
+      }
     }
   } else if (F.surface === 'ceiling') {
-    targetAlt = CFG.CUBE_H - 1.2;
-  } else if (F.surface && F.surface.startsWith('wall')) {
-    targetAlt = clamp(S.alt + Math.sin(S.t * 1.5) * F.v * dt * 0.65, 3, CFG.CUBE_H - 4);
-    if (F.surface === 'wallX0') F.x = 1.2;
-    if (F.surface === 'wallX1') F.x = CFG.GRID - 1.2;
-    if (F.surface === 'wallY0') F.y = 1.2;
-    if (F.surface === 'wallY1') F.y = CFG.GRID - 1.2;
+    const nx = F.x + Math.sin(F.h) * F.v * dt;
+    const ny = F.y + Math.cos(F.h) * F.v * dt;
+    if (nx <= wallInset) { F.x = wallInset; F.surface = 'wallX0'; S.alt = CFG.CUBE_H - ceilClear; F.h = Math.PI; }
+    else if (nx >= CFG.GRID - wallInset) { F.x = CFG.GRID - wallInset; F.surface = 'wallX1'; S.alt = CFG.CUBE_H - ceilClear; F.h = Math.PI; }
+    else if (ny <= wallInset) { F.y = wallInset; F.surface = 'wallY0'; S.alt = CFG.CUBE_H - ceilClear; F.h = Math.PI; }
+    else if (ny >= CFG.GRID - wallInset) { F.y = CFG.GRID - wallInset; F.surface = 'wallY1'; S.alt = CFG.CUBE_H - ceilClear; F.h = Math.PI; }
+    else { F.x = nx; F.y = ny; }
+    S.alt = lerp(S.alt, CFG.CUBE_H - ceilClear, 1 - Math.exp(-dt * 5.5));
+    S.surfaceTimer = (S.surfaceTimer || 0) + dt;
+    if (S.surfaceTimer > 3.5) {
+      S.surfaceTimer = 0; S.airborne = true; F.surface = 'air'; S.airTimer = CFG.AIR_FLIGHT_DUR; S.airBaseHeading = F.h;
+    }
+  } else if (isWall) {
+    const horiz = Math.sin(F.h) * F.v * dt;
+    const vert = Math.cos(F.h) * F.v * dt;
+    S.alt = S.alt + vert;
+    if (F.surface === 'wallX0') {
+      F.x = wallInset;
+      F.y = F.y + horiz;
+      if (F.y <= wallInset) { F.y = wallInset; F.surface = 'wallY0'; }
+      else if (F.y >= CFG.GRID - wallInset) { F.y = CFG.GRID - wallInset; F.surface = 'wallY1'; }
+    } else if (F.surface === 'wallX1') {
+      F.x = CFG.GRID - wallInset;
+      F.y = F.y + horiz;
+      if (F.y <= wallInset) { F.y = wallInset; F.surface = 'wallY0'; }
+      else if (F.y >= CFG.GRID - wallInset) { F.y = CFG.GRID - wallInset; F.surface = 'wallY1'; }
+    } else if (F.surface === 'wallY0') {
+      F.y = wallInset;
+      F.x = F.x + horiz;
+      if (F.x <= wallInset) { F.x = wallInset; F.surface = 'wallX0'; }
+      else if (F.x >= CFG.GRID - wallInset) { F.x = CFG.GRID - wallInset; F.surface = 'wallX1'; }
+    } else if (F.surface === 'wallY1') {
+      F.y = CFG.GRID - wallInset;
+      F.x = F.x + horiz;
+      if (F.x <= wallInset) { F.x = wallInset; F.surface = 'wallX0'; }
+      else if (F.x >= CFG.GRID - wallInset) { F.x = CFG.GRID - wallInset; F.surface = 'wallX1'; }
+    }
+    S.surfaceTimer = (S.surfaceTimer || 0) + dt;
+    if (S.alt <= 1.2 && vert <= 0) {
+      F.surface = 'floor'; S.alt = 0; S.surfaceTimer = 0;
+    } else if (S.alt >= CFG.CUBE_H - ceilClear && vert >= 0) {
+      F.surface = 'ceiling'; S.alt = CFG.CUBE_H - ceilClear; S.surfaceTimer = 0;
+    } else if (S.surfaceTimer > 2.4 || (S.surfaceTimer > 0.6 && Math.random() < dt * 0.42)) {
+      const prevSurf = F.surface;
+      S.surfaceTimer = 0;
+      S.airborne = true;
+      S.landingApproach = true;
+      S.landingApproachTimer = CFG.AIR_APPROACH_DUR;
+      F.surface = 'air';
+      S.airTimer = CFG.AIR_FLIGHT_DUR;
+      S.vz = -Math.max(18, Math.abs(S.vz) * 0.8 + 14);
+      if (prevSurf === 'wallX0') { F.x = wallInset + 3.5; F.h = Math.PI / 2; }
+      else if (prevSurf === 'wallX1') { F.x = CFG.GRID - wallInset - 3.5; F.h = -Math.PI / 2; }
+      else if (prevSurf === 'wallY0') { F.y = wallInset + 3.5; F.h = 0; }
+      else if (prevSurf === 'wallY1') { F.y = CFG.GRID - wallInset - 3.5; F.h = Math.PI; }
+      S.airBaseHeading = F.h;
+    }
+  } else {
+    F.x = F.x + Math.sin(F.h) * F.v * dt;
+    F.y = F.y + Math.cos(F.h) * F.v * dt;
+    if (F.x <= wallInset) {
+      F.x = wallInset; F.surface = 'wallX0'; S.alt = Math.max(S.alt, 2.0); F.h = 0; S.surfaceTimer = 0;
+    } else if (F.x >= CFG.GRID - wallInset) {
+      F.x = CFG.GRID - wallInset; F.surface = 'wallX1'; S.alt = Math.max(S.alt, 2.0); F.h = 0; S.surfaceTimer = 0;
+    } else if (F.y <= wallInset) {
+      F.y = wallInset; F.surface = 'wallY0'; S.alt = Math.max(S.alt, 2.0); F.h = 0; S.surfaceTimer = 0;
+    } else if (F.y >= CFG.GRID - wallInset) {
+      F.y = CFG.GRID - wallInset; F.surface = 'wallY1'; S.alt = Math.max(S.alt, 2.0); F.h = 0; S.surfaceTimer = 0;
+    }
+    S.vz = Math.max(-45, S.vz - S.gravity * dt);
+    S.alt = Math.max(0, S.alt + S.vz * dt);
+    if (S.alt === 0) S.vz = 0;
   }
-  S.alt = lerp(S.alt, targetAlt, 1 - Math.exp(-dt * (S.airborne ? 4.2 : 5.5)));
 
-  S.mode = mode;
+  const flightSec = S.airElapsed.toFixed(1);
+  const modeLabel = S.airborne
+    ? (S.visFlightTarget
+        ? (S.landingApproach ? `полёт→посадка на цель · ${flightSec}с` : `полёт к цели · ${flightSec}с`)
+        : (S.landingApproach ? (S.verticalLanding ? `отвесная посадка · ${flightSec}с` : `посадка · ${flightSec}с`) : `${mode} · ${flightSec}с`))
+    : mode;
+  S.mode = (F.surface && F.surface.startsWith('wall')) ? `стена·${F.surface.slice(4)}` : (F.surface === 'ceiling' ? 'потолок' : modeLabel);
   S.turnRate = turnRate;
 }
 
@@ -1882,10 +2544,11 @@ function tick(dt) {
   const s = sense(F);
 
   let eatTarget = null, eatD = Infinity;
+  const canEatSurface = !S.airborne && F.surface === 'floor' && S.alt < 0.8 && flyGroup.position.y <= CFG.LEG_CLEARANCE + 0.9;
   for (const p of Hash.query(F.x, F.y, CFG.EAT_R + 1.2)) {
     const d = Math.hypot(p.x - F.x, p.y - F.y);
-    if (d < CFG.EAT_R && d < eatD) { eatD = d; eatTarget = p; }
-    if (p.eat > 0 && d > CFG.EAT_R * 1.6) p.eat = 0;
+    if (canEatSurface && d < CFG.EAT_R && d < eatD) { eatD = d; eatTarget = p; }
+    if (p.eat > 0 && (!canEatSurface || d > CFG.EAT_R * 1.6)) p.eat = 0;
   }
 
   S.eating = Boolean(eatTarget);
@@ -1897,11 +2560,35 @@ function tick(dt) {
       removePoop(eatTarget);
       F.hunger = Math.max(0, F.hunger - CFG.EAT_HUNGER);
       S.stats.eaten++;
-      S.stats.expGain += 0.08;
-      S.satiety = 1.5;
+      S.stats.expGain += 0.22;
+      const dtSearch = Math.max(0.1, S.t - S.metrics.currentSearchStart);
+      S.metrics.episodes++;
+      S.metrics.totalSearchTime += dtSearch;
+      S.metrics.avgTimeToPoop = S.metrics.totalSearchTime / S.metrics.episodes;
+      S.metrics.currentSearchStart = S.t;
+      const ab = S.metrics.ablation[S.policyMode];
+      if (ab) { ab.eaten++; ab.timeSum += dtSearch; }
+      S.satiety = 0.8;
       S.lastReward = 1.0;
       S.eatFlash = 1;
+      if (GPU.ready && GPU.wmbCurrent && CFG.NKC > 0) {
+        GPU.params.dan.value = 1.0;
+        const boosted = new Float32Array(CFG.NKC);
+        for (let i = 0; i < CFG.NKC; i++) {
+          const baseW = GPU.wmbSnap[i] || CFG.PLAST_W_MIN;
+          const kcBoost = (GPU.kcSnap[i] || 0) * 0.18;
+          boosted[i] = clamp(baseW + 0.045 + kcBoost, CFG.PLAST_W_MIN, CFG.PLAST_W_MAX);
+          GPU.wmbSnap[i] = boosted[i];
+        }
+        const bTex = makeDataTex(boosted, CFG.NKC, 1);
+        GPU.matCopy.uniforms.uTex.value = bTex;
+        renderPass(GPU.matCopy, GPU.wmbNext);
+        bTex.dispose();
+        [GPU.wmbCurrent, GPU.wmbNext] = [GPU.wmbNext, GPU.wmbCurrent];
+      }
     }
+  } else if (s.grad > 0.02) {
+    s.reward = Math.max(s.reward, clamp01(s.grad * 0.45));
   } else {
     S.lastReward = lerp(S.lastReward, 0, 1 - Math.exp(-dt * 2.5));
   }
@@ -1916,14 +2603,31 @@ function tick(dt) {
   };
   netCompute(dt, s, ctx);
 
-  const netLearn = clamp01((GPU.ready ? GPU.meanW : 0) / 0.42);
-  const expLearn = clamp01(S.stats.expGain + S.t * 0.004);
-  const rawLearn = clamp01(netLearn * 0.78 + expLearn * 0.22);
-  F.peakLearn = Math.max(F.peakLearn, rawLearn);
-  F.learn = F.peakLearn;
+  const mcnsBase = (S.mcns && S.mcns.loaded) ? 0.15 : 0.0;
+  const eatLearn = clamp01(S.stats.eaten / 10);
+  const targetLearn = clamp01(Math.max(mcnsBase, eatLearn));
+  if (S.lastReward < -0.2) {
+    F.learn = clamp01((F.learn || 0) - dt * 0.45);
+  } else if (targetLearn > (F.learn || 0)) {
+    F.learn = clamp01(lerp(F.learn || 0, targetLearn, 1 - Math.exp(-dt * 6.0)));
+  }
   F.motivation = clamp01(0.55 * (F.hunger / 100) + 0.55 * F.learn - S.satiety * 0.12 + 0.2);
 
+  const hBin = Math.floor(((F.h + Math.PI) / (Math.PI * 2)) * 8) % 8;
+  if (hBin === S.metrics.lastHeadingBin) {
+    S.metrics.headingRepeat++;
+    if (S.metrics.headingRepeat === 45) {
+      S.metrics.loops++;
+      const ab = S.metrics.ablation[S.policyMode];
+      if (ab) ab.loops++;
+    }
+  } else {
+    S.metrics.lastHeadingBin = hBin;
+    S.metrics.headingRepeat = 0;
+  }
   behave(dt, s);
+  const castVal = (!s.bestV && !s.bestS) ? clamp01(0.35 + 0.55 * NET.act.CAST) : 0.1;
+  S.lastExplain = `запах:${s.smellC.toFixed(2)} · зрение:${s.visC.toFixed(2)} · MBON:${NET.act.MBON.toFixed(2)} · каст:${castVal.toFixed(2)}`;
 }
 
 /* ============================================================
@@ -1939,7 +2643,7 @@ const NNODES = [
   { id: 'HUNGER', x: 0.09, y: 0.80, r: 11, col: [255, 122, 65],  title: 'HUNGER · Голод', role: 'Гомеостатический драйвер: усиливает мотивацию, скорость поиска и отклик на стимулы.' },
   { id: 'PN',     x: 0.26, y: 0.25, r: 11, col: [110, 200, 255], title: 'PN · Проекционные нейроны', role: 'Ретранслятор запаха: нормализует сигнал ORN и распределяет его в латеральный рог (LH) и клетки Кеньона (KC).' },
   { id: 'LH',     x: 0.26, y: 0.62, r: 11, col: [130, 175, 255], title: 'LH · Латеральный рог', role: 'Врождённый контур быстрой реакции: отвечает за мгновенный разворот и базовое движение без обучения.' },
-  { id: 'KC',     x: 0.48, y: 0.25, r: 14, col: [111, 224, 138], title: 'KC · Клетки Кеньона (1024)', role: 'Разреженный кодер контекста: формирует уникальный «отпечаток» запаха и среды для ассоциативной памяти.' },
+  { id: 'KC',     x: 0.48, y: 0.25, r: 14, col: [111, 224, 138], title: 'KC · Клетки Кеньона (8192)', role: 'Разреженный кодер контекста: формирует уникальный «отпечаток» запаха и среды для ассоциативной памяти.' },
   { id: 'MBON',   x: 0.48, y: 0.70, r: 14, col: [85, 235, 175],  title: 'MBON · Выходные нейроны MB', role: 'Оценщик выученной ценности: считывает веса KC→MBON и направляет решение к подходу или удержанию.' },
   { id: 'DAN',    x: 0.67, y: 0.48, r: 12, col: [255, 210, 80],  title: 'DAN · Дофаминергические нейроны', role: 'Сигнал подкрепления и градиента: запускает пластичность синапсов KC→MBON при росте запаха и поедании.' },
   { id: 'TURN',   x: 0.80, y: 0.25, r: 11, col: [120, 195, 255], title: 'TURN · Поворот', role: 'Моторный узел курса: задаёт угловую скорость разворота к источнику запаха или цели.' },
@@ -1978,7 +2682,6 @@ function weightColor(w) {
 function drawNet(dt) {
   nctx.clearRect(0, 0, NW, NH);
   const A = NET.act;
-
 
   for (const [a, b, sign] of NEDGES) {
     const p1 = nodePos[a], p2 = nodePos[b];
@@ -2074,9 +2777,7 @@ function drawNet(dt) {
     nctx.font = '7.5px monospace';
     nctx.fillText(a.toFixed(2), p.x, p.y + 3);
   }
-
 }
-
 
 /* ============================================================
    7. ОКНО ЗРЕНИЯ, 3D-ВИЗУАЛ И HUD
@@ -2089,7 +2790,6 @@ function drawVision() {
   const F = S.fly;
   vctx.clearRect(0, 0, VW, VH);
 
-  // Горизонт и небо/пол в перспективе от первого лица
   const horizonY = VH * 0.56;
   const skyGrad = vctx.createLinearGradient(0, 0, 0, horizonY);
   skyGrad.addColorStop(0, '#07111e');
@@ -2105,8 +2805,7 @@ function drawVision() {
   vctx.fillStyle = floorGrad;
   vctx.fillRect(0, horizonY, VW, VH - horizonY);
 
-  // Перспективная сетка пола в поле зрения
-  const fovHalf = Math.max(CFG.VISION_HALF * 1.35, 0.95);
+  const fovHalf = Math.min(MAX_VISION_HALF, Math.max(CFG.VISION_HALF * 1.15, 0.95));
   const sinH = Math.sin(F.h), cosH = Math.cos(F.h);
   const eyeZ = Math.max(0.9, 1.05 + S.alt * 0.22);
 
@@ -2132,7 +2831,6 @@ function drawVision() {
   }
   vctx.restore();
 
-  // Линия горизонта
   vctx.strokeStyle = 'rgba(124, 200, 255, 0.25)';
   vctx.lineWidth = 1;
   vctx.beginPath();
@@ -2140,10 +2838,10 @@ function drawVision() {
   vctx.lineTo(VW, horizonY);
   vctx.stroke();
 
-  // Проекция куч в поле зрения фасеточных глаз
   const queryR = Math.max(CFG.VISION_DEPTH * 1.25, CFG.SMELL_R);
+  const candidates = queryR > 90 ? S.poops : Hash.query(F.x, F.y, queryR);
   const visible = [];
-  for (const p of Hash.query(F.x, F.y, queryR)) {
+  for (const p of candidates) {
     const dx = p.x - F.x;
     const dy = p.y - F.y;
     const dist = Math.hypot(dx, dy);
@@ -2170,7 +2868,6 @@ function drawVision() {
     const { sx, sy, radius, depthNorm, smellBoost } = item;
     const alpha = clamp01(1 - depthNorm * 0.78);
 
-    // Лёгкий обонятельный ореол у близких целей (без рисования сферы)
     if (smellBoost > 0.05) {
       const aura = vctx.createRadialGradient(sx, sy - radius * 0.2, radius * 0.2, sx, sy - radius * 0.2, radius * 2.2);
       aura.addColorStop(0, `rgba(255, 182, 72, ${0.24 * smellBoost})`);
@@ -2181,7 +2878,6 @@ function drawVision() {
       vctx.fill();
     }
 
-    // Объёмный силуэт кучи с бликом
     const g = vctx.createRadialGradient(
       sx - radius * 0.3, sy - radius * 0.45, radius * 0.1,
       sx, sy, radius * 1.15
@@ -2195,7 +2891,6 @@ function drawVision() {
     vctx.fill();
   }
 
-  // Тонкая фасеточная сетка омматидиев поверх кадра
   const step = 12;
   vctx.save();
   vctx.strokeStyle = 'rgba(140, 205, 255, 0.075)';
@@ -2218,7 +2913,6 @@ function drawVision() {
   }
   vctx.restore();
 
-  // Овальная виньетка фасеточного поля зрения
   const vig = vctx.createRadialGradient(VW * 0.5, VH * 0.5, VW * 0.28, VW * 0.5, VH * 0.5, VW * 0.58);
   vig.addColorStop(0, 'rgba(4, 7, 12, 0)');
   vig.addColorStop(0.78, 'rgba(4, 7, 12, 0.35)');
@@ -2226,7 +2920,6 @@ function drawVision() {
   vctx.fillStyle = vig;
   vctx.fillRect(0, 0, VW, VH);
 
-  // Статус в углах
   vctx.font = '10px monospace';
   vctx.textAlign = 'left';
   vctx.fillStyle = visible.length ? 'rgba(111,224,138,0.92)' : 'rgba(155,195,235,0.75)';
@@ -2237,46 +2930,72 @@ function drawVision() {
   vctx.fillText(`запах ${S.sens.smellC.toFixed(2)}`, VW - 10, 15);
 }
 
+const _trFlyPos = new THREE.Vector3();
+const _trFwd = new THREE.Vector3();
+const _trUp = new THREE.Vector3();
+const _trCamPos = new THREE.Vector3();
+const _trTarget = new THREE.Vector3();
 function updateVisuals(dt) {
   const F = S.fly;
   const wx = F.x - CFG.HALF_GRID;
   const wz = F.y - CFG.HALF_GRID;
 
   const isGrooming = S.groomTimer > 0;
-  const isHover = false;
-  const isAir = S.airborne || (S.alt > 0.45 && F.surface !== 'ceiling' && !(F.surface && F.surface.startsWith('wall')));
-  const legClearance = 1.92;
+  const isAir = S.airborne || (S.alt > 0.12 && F.surface !== 'ceiling' && !(F.surface && F.surface.startsWith('wall')));
   const bob = isGrooming
     ? Math.abs(Math.sin(S.groomPhase)) * 0.08
     : isAir
       ? Math.sin(S.t * 9.5) * 0.24
       : Math.sin(S.t * 14) * 0.05 * clamp01(F.v / 4);
-  const surfOffset = (F.surface === 'ceiling') ? -legClearance : legClearance;
   const posY = (F.surface === 'ceiling')
-    ? (CFG.CUBE_H - legClearance + bob)
-    : (surfOffset + S.alt + bob);
-  flyGroup.position.set(wx, posY, wz);
+    ? (CFG.CUBE_H - CFG.LEG_CLEARANCE + bob)
+    : (CFG.LEG_CLEARANCE + S.alt + (isAir ? bob : 0));
+  const prevY = flyGroup.position.y;
+  const smoothY = (F.surface === 'floor' && !S.airborne && S.alt <= 0.05)
+    ? CFG.LEG_CLEARANCE
+    : ((F.surface === 'floor' && !S.airborne && prevY > CFG.LEG_CLEARANCE + 0.6)
+        ? lerp(prevY, posY, 1 - Math.exp(-dt * 24))
+        : posY);
+  flyGroup.position.set(wx, smoothY, wz);
   flyGroup.rotation.order = 'YXZ';
-  flyGroup.rotation.y = F.h;
+
+  const setSurfaceBasis = (normalVec, headingVec) => {
+    const n = normalVec.clone().normalize();
+    const fwd = headingVec.clone().sub(n.clone().multiplyScalar(headingVec.dot(n)));
+    if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, 1);
+    fwd.normalize();
+    const right = new THREE.Vector3().crossVectors(n, fwd).normalize();
+    const up = n;
+    const basis = new THREE.Matrix4().makeBasis(right, up, fwd);
+    flyGroup.quaternion.setFromRotationMatrix(basis);
+  };
+
   if (F.surface === 'ceiling') {
-    flyGroup.rotation.z = Math.PI;
-    flyGroup.rotation.x = 0;
+    flyGroup.position.y = CFG.CUBE_H - CFG.LEG_CLEARANCE + bob;
+    setSurfaceBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(Math.sin(F.h), 0, Math.cos(F.h)));
   } else if (F.surface === 'wallX0') {
-    flyGroup.rotation.z = -Math.PI / 2;
-    flyGroup.rotation.x = 0;
+    flyGroup.position.x = -CFG.HALF_GRID + CFG.LEG_CLEARANCE;
+    setSurfaceBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, Math.cos(F.h), Math.sin(F.h)));
   } else if (F.surface === 'wallX1') {
-    flyGroup.rotation.z = Math.PI / 2;
-    flyGroup.rotation.x = 0;
+    flyGroup.position.x = CFG.HALF_GRID - CFG.LEG_CLEARANCE;
+    setSurfaceBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, Math.cos(F.h), -Math.sin(F.h)));
   } else if (F.surface === 'wallY0') {
-    flyGroup.rotation.x = Math.PI / 2;
-    flyGroup.rotation.z = 0;
+    flyGroup.position.z = -CFG.HALF_GRID + CFG.LEG_CLEARANCE;
+    setSurfaceBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(Math.sin(F.h), Math.cos(F.h), 0));
   } else if (F.surface === 'wallY1') {
-    flyGroup.rotation.x = -Math.PI / 2;
-    flyGroup.rotation.z = 0;
+    flyGroup.position.z = CFG.HALF_GRID - CFG.LEG_CLEARANCE;
+    setSurfaceBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-Math.sin(F.h), Math.cos(F.h), 0));
   } else {
-    const bankAngle = isAir ? clamp(-S.turnRate * 0.22, -0.42, 0.42) : 0;
-    flyGroup.rotation.z = lerp(flyGroup.rotation.z, bankAngle, 0.18);
-    flyGroup.rotation.x = isAir ? lerp(flyGroup.rotation.x, 0.06, 0.18) : lerp(flyGroup.rotation.x, 0, 0.22);
+    flyGroup.rotation.y = F.h;
+    const bankAngle = isAir ? clamp(-S.turnRate * 0.26, -0.48, 0.48) : 0;
+    const glidePitch = S.ballisticArc
+      ? clamp(Math.atan2(S.vz, Math.max(24, F.v * 1.15)), -0.95, 0.98)
+      : (S.landingApproach
+          ? clamp(-Math.atan2(Math.max(0, S.vz), Math.max(12, F.v)), -0.45, 0.05)
+          : clamp(Math.atan2(S.vz, Math.max(45, F.v * 2.0)), -0.35, 0.78));
+    const pitchAngle = isAir ? clamp(glidePitch, -0.48, 0.82) : 0;
+    flyGroup.rotation.z = lerp(flyGroup.rotation.z, bankAngle, 0.22);
+    flyGroup.rotation.x = lerp(flyGroup.rotation.x, pitchAngle, 0.22);
   }
 
   shadowBlob.position.set(wx, 0.04, wz);
@@ -2292,7 +3011,8 @@ function updateVisuals(dt) {
   S.trailTimer += dt;
   if (showTrail && S.trailTimer > 0.06) {
     S.trailTimer = 0;
-    S.trail.push([wx, 0.14, wz]);
+    const ty = clamp(flyGroup.position.y, 0.14, CFG.CUBE_H - 0.14);
+    S.trail.push([flyGroup.position.x, ty, flyGroup.position.z]);
     if (S.trail.length > CFG.TRAIL_MAX) S.trail.shift();
     for (let i = 0; i < S.trail.length; i++) {
       const pt = S.trail[i];
@@ -2311,30 +3031,39 @@ function updateVisuals(dt) {
     const l = legs[idx];
     if (isGrooming) {
       const g = S.groomPhase;
+      const cycle = Math.floor(g / 6.0) % 2;
       if (l.i === 0) {
-        // Передняя пара лапок поднимается к голове и энергично трётся друг о друга
-        const rub = Math.sin(g * 1.65);
-        const cross = Math.cos(g * 1.65);
-        l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, 1.38 + rub * 0.24, 0.36);
-        l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * (0.14 + cross * 0.12), 0.36);
-        l.joint1Pivot.rotation.z = lerp(l.joint1Pivot.rotation.z, -l.s * (0.48 + rub * 0.22), 0.36);
-        l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -l.s * (1.35 + rub * 0.26), 0.36);
-        l.anklePivot.rotation.x = lerp(l.anklePivot.rotation.x, 0.62 + cross * 0.38, 0.36);
-        l.anklePivot.rotation.z = lerp(l.anklePivot.rotation.z, -l.s * (0.42 + rub * 0.22), 0.36);
-        l.clawPivot.rotation.x = lerp(l.clawPivot.rotation.x, 0.45 + rub * 0.22, 0.36);
+        const rub = Math.sin(g * 2.8);
+        const contact = Math.cos(g * 2.8);
+        const dir = l.s;
+        if (cycle === 0) {
+          l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, 1.64 + dir * rub * 0.36, 0.52);
+          l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, dir * (0.04 + contact * 0.03), 0.52);
+          l.joint1Pivot.rotation.z = lerp(l.joint1Pivot.rotation.z, -dir * (0.64 + contact * 0.12), 0.52);
+          l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -dir * (1.30 + rub * 0.20), 0.52);
+          l.anklePivot.rotation.x = lerp(l.anklePivot.rotation.x, 0.56 - dir * rub * 0.38, 0.52);
+          l.anklePivot.rotation.z = lerp(l.anklePivot.rotation.z, -dir * (0.14 + contact * 0.08), 0.52);
+          l.clawPivot.rotation.x = lerp(l.clawPivot.rotation.x, 0.32 + contact * 0.18, 0.52);
+        } else {
+          l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, 1.98 + rub * 0.36, 0.52);
+          l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, dir * (0.26 + contact * 0.09), 0.52);
+          l.joint1Pivot.rotation.z = lerp(l.joint1Pivot.rotation.z, -dir * (0.78 + rub * 0.18), 0.52);
+          l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -dir * (1.46 + contact * 0.22), 0.52);
+          l.anklePivot.rotation.x = lerp(l.anklePivot.rotation.x, 0.72 - rub * 0.38, 0.52);
+          l.anklePivot.rotation.z = lerp(l.anklePivot.rotation.z, -dir * 0.18, 0.52);
+          l.clawPivot.rotation.x = lerp(l.clawPivot.rotation.x, 0.40 + contact * 0.20, 0.52);
+        }
       } else {
-        // Средняя и задняя пары лапок устойчиво стоят на опоре и удерживают корпус
         const brace = Math.sin(g * 0.4) * 0.03;
-        l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, l.baseRotX + brace, 0.30);
-        l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * l.spreadZ, 0.30);
-        l.joint1Pivot.rotation.z = lerp(l.joint1Pivot.rotation.z, -l.s * 0.18, 0.30);
-        l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -l.s * 0.50, 0.30);
-        l.anklePivot.rotation.x = lerp(l.anklePivot.rotation.x, 0, 0.30);
-        l.anklePivot.rotation.z = lerp(l.anklePivot.rotation.z, -l.s * 0.24, 0.30);
-        l.clawPivot.rotation.x = lerp(l.clawPivot.rotation.x, 0.22, 0.30);
+        l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, l.baseRotX + brace, 0.35);
+        l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * l.spreadZ, 0.35);
+        l.joint1Pivot.rotation.z = lerp(l.joint1Pivot.rotation.z, -l.s * 0.18, 0.35);
+        l.kneePivot.rotation.z = lerp(l.kneePivot.rotation.z, -l.s * 0.50, 0.35);
+        l.anklePivot.rotation.x = lerp(l.anklePivot.rotation.x, 0, 0.35);
+        l.anklePivot.rotation.z = lerp(l.anklePivot.rotation.z, -l.s * 0.24, 0.35);
+        l.clawPivot.rotation.x = lerp(l.clawPivot.rotation.x, 0.22, 0.35);
       }
     } else if (isAir) {
-      // В полёте лапки поджимаются к корпусу
       l.hipPivot.rotation.x = lerp(l.hipPivot.rotation.x, l.baseRotX - 0.65, 0.24);
       l.hipPivot.rotation.z = lerp(l.hipPivot.rotation.z, l.s * 0.32, 0.24);
       l.joint1Pivot.rotation.z = lerp(l.joint1Pivot.rotation.z, -l.s * 0.35, 0.24);
@@ -2343,7 +3072,6 @@ function updateVisuals(dt) {
       l.anklePivot.rotation.z = lerp(l.anklePivot.rotation.z, -l.s * 0.45, 0.24);
       l.clawPivot.rotation.x = lerp(l.clawPivot.rotation.x, 0.55, 0.24);
     } else {
-      // Триподная походка дрозофилы: (L0, R1, L2) в противофазе (R0, L1, R2)
       const tripodGroup = (l.i === 1) ? (l.s > 0 ? 0 : 1) : (l.s > 0 ? 1 : 0);
       const phase = ph + tripodGroup * Math.PI;
       const wave = Math.sin(phase);
@@ -2370,12 +3098,15 @@ function updateVisuals(dt) {
     w.pivot.rotation.y = w.s * (0.22 + (isGrooming ? 0.35 : isAir ? 0.52 : amp * 0.18));
   }
 
-  const showSensors3D = el('chkSensors3D') ? el('chkSensors3D').checked : true;
-  smellSphere.visible = showSensors3D;
-  visionCone.visible = showSensors3D;
-  if (showSensors3D) {
+  const showVisionCone = el('chkVisionCone') ? el('chkVisionCone').checked : true;
+  const showSmellSphere = el('chkSmellSphere') ? el('chkSmellSphere').checked : true;
+  visionCone.visible = showVisionCone;
+  smellSphere.visible = showSmellSphere;
+  if (showSmellSphere) {
     smellSphere.material.opacity = 0.072 + 0.025 * S.sens.smellC;
     smellSphereWire.material.opacity = 0.078 + 0.022 * S.sens.smellC;
+  }
+  if (showVisionCone) {
     visionCone.material.opacity = 0.072 + 0.025 * S.sens.visC;
     visionConeWire.material.opacity = 0.078 + 0.022 * S.sens.visC;
   }
@@ -2400,7 +3131,47 @@ function updateVisuals(dt) {
   flySpot.position.set(wx, 9.5, wz + 4.5);
   flySpot.target.position.set(wx, 0.8, wz);
 
-  if (S.follow && !dragFly) {
+  let aimX = null, aimY = null;
+  if (S.visFlightTarget) {
+    aimX = S.visFlightTarget.x;
+    aimY = S.visFlightTarget.y;
+  } else if (S.sens && S.sens.bestV) {
+    aimX = S.sens.bestV.x;
+    aimY = S.sens.bestV.y;
+  } else if (S.sens && S.sens.bestS) {
+    aimX = S.sens.bestS.x;
+    aimY = S.sens.bestS.y;
+  }
+  if (aimX !== null && aimY !== null && S.poops.length > 0) {
+    const rwx = aimX - CFG.HALF_GRID;
+    const rwz = aimY - CFG.HALF_GRID;
+    targetReticle.visible = true;
+    targetReticle.position.set(rwx, 0.16, rwz);
+    const pulse = 1.0 + Math.sin(S.t * 10.0) * 0.12;
+    targetReticle.scale.set(pulse, 1, pulse);
+    targetReticle.rotation.y = S.t * 1.1;
+
+    const beamAttr = retBeam.geometry.getAttribute('position');
+    beamAttr.setXYZ(0, rwx, 0.16, rwz);
+    beamAttr.setXYZ(1, flyGroup.position.x, flyGroup.position.y, flyGroup.position.z);
+    beamAttr.needsUpdate = true;
+    retBeam.computeLineDistances();
+    retBeam.visible = S.airborne || S.landingApproach;
+  } else {
+    targetReticle.visible = false;
+    retBeam.visible = false;
+  }
+
+  if (!dragFly && S.camMode === 'tomb_raider') {
+    _trFlyPos.copy(flyGroup.position);
+    _trFwd.set(0, 0, 1).applyQuaternion(flyGroup.quaternion).normalize();
+    _trUp.set(0, 1, 0).applyQuaternion(flyGroup.quaternion).normalize();
+    _trCamPos.copy(_trFlyPos).addScaledVector(_trFwd, -7.8).addScaledVector(_trUp, 2.85);
+    _trTarget.copy(_trFlyPos).addScaledVector(_trFwd, 5.2).addScaledVector(_trUp, 0.35);
+    const camRate = 1 - Math.exp(-dt * 9.5);
+    camera.position.lerp(_trCamPos, camRate);
+    controls.target.lerp(_trTarget, camRate);
+  } else if (S.follow && !dragFly && S.camMode === 'follow') {
     const target = new THREE.Vector3(wx, 0, wz);
     const rate = 1 - Math.exp(-dt * 4.5 * Math.max(1, S.speed));
     const d = new THREE.Vector3().subVectors(target, controls.target).multiplyScalar(rate);
@@ -2408,7 +3179,6 @@ function updateVisuals(dt) {
     camera.position.add(d);
   }
 }
-
 
 const netTooltip = el('netTooltip');
 let hoveredNode = null;
@@ -2495,13 +3265,17 @@ function updateHud(dt) {
   el('vHunger').textContent = `${F.hunger.toFixed(0)}%`;
   el('bMot').style.width = `${(F.motivation * 100).toFixed(0)}%`;
   el('vMot').textContent = `${(F.motivation * 100).toFixed(0)}%`;
-  el('bLearn').style.width = `${(F.learn * 100).toFixed(0)}%`;
-  el('vLearn').textContent = `${(F.learn * 100).toFixed(0)}%`;
+  const learnPct = Math.round(clamp01(F.learn) * 100);
+  el('bLearn').style.width = `${learnPct}%`;
+  el('vLearn').textContent = `${learnPct}%`;
   el('vMode').textContent = S.mode;
   el('vSmell').textContent = S.sens.smellC.toFixed(2);
   el('vVis').textContent = S.sens.visC.toFixed(2);
   el('vSpeed').textContent = `${F.v.toFixed(1)} кл/с`;
-  el('vEaten').textContent = S.stats.eaten;
+  const landPct = S.landingStats.attempts > 0
+    ? ` (${Math.round((S.landingStats.hits / S.landingStats.attempts) * 100)}% пос.)`
+    : '';
+  el('vEaten').textContent = `${S.stats.eaten}${landPct}`;
 
   el('bSmell').style.width = `${(S.sens.smellC * 100).toFixed(0)}%`;
   el('vSmell2').textContent = S.sens.smellC.toFixed(2);
@@ -2509,80 +3283,212 @@ function updateHud(dt) {
   const fpsEl = el('vFps');
   if (fpsEl) fpsEl.textContent = String(Math.round(fpsSmooth));
   el('vW').textContent = (GPU.ready ? GPU.meanW : 0).toFixed(3);
-  el('vDw').textContent = `+${Math.max(0, NET.dwRate).toFixed(3)}`;
-  el('vWStrong').textContent = `${(GPU.strongFrac * 100).toFixed(0)}%`;
+  el('vDw').textContent = `${NET.dwRate >= 0 ? '+' : ''}${NET.dwRate.toFixed(3)}`;
+  const wStrEl = el('vWStrong'); if (wStrEl) wStrEl.textContent = `${Math.round(clamp01(GPU.strongFrac) * 100)}%`;
   el('vKcMb').textContent = `${NET.kcOn.toFixed(2)} / ${NET.act.MBON.toFixed(2)}`;
   el('vDan').textContent = NET.DAN.toFixed(2);
+  const expEl = el('vExplain');
+  if (expEl) expEl.textContent = S.lastExplain;
+  const abEl = el('vAblMetrics');
+  if (abEl) {
+    const ab = S.metrics.ablation[S.policyMode] || { eaten: 0, timeSum: 0, loops: 0 };
+    const avg = ab.eaten > 0 ? (ab.timeSum / ab.eaten).toFixed(1) : '0.0';
+    abEl.textContent = `${avg}с / ${ab.loops}`;
+  }
   if (hoveredNode && lastPointer) updateNetTooltip(lastPointer.x, lastPointer.y);
 }
 
 /* ============================================================
    8. ЗАГРУЗЧИК MCNS.JSON
    ============================================================ */
+function hashString32(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
 function loadConnectome(data) {
   if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) {
     alert('Нужны поля nodes[] и edges[]');
     return;
   }
-  const typeOf = new Map(data.nodes.map(n => [n.id, n.type]));
+
+  const edgeWeight = e => {
+    const raw = e.weight ?? e.synapse_weight ?? e.count ?? e.value ?? 1;
+    const num = Number(raw);
+    return Number.isFinite(num) ? num : 1;
+  };
+  const edgePre = e => e.pre ?? e.source ?? e.from ?? e.pre_id;
+  const edgePost = e => e.post ?? e.target ?? e.to ?? e.post_id;
+  const nodeType = n => (n.type ?? n.role ?? n.group ?? n.class ?? '').toString().toUpperCase();
+  const nodeId = n => n.id ?? n.bodyId ?? n.name;
+
+  const typeOf = new Map();
+  const kcSlot = new Map();
+  const pnSlot = new Map();
+  let kcCount = 0;
+  let pnCount = 0;
+
+  for (const n of data.nodes) {
+    const id = nodeId(n);
+    if (id === undefined) continue;
+    const sid = String(id);
+    const t = nodeType(n);
+    typeOf.set(sid, t);
+    if (t === 'KC') {
+      const slot = CFG.NKC > 0 ? (kcCount < CFG.NKC ? kcCount : (hashString32(sid) % CFG.NKC)) : 0;
+      kcSlot.set(sid, slot);
+      kcCount++;
+    } else if (t === 'PN' || t === 'ORN') {
+      const slot = pnCount < CFG.NGLOM ? pnCount : (hashString32(sid) % CFG.NGLOM);
+      pnSlot.set(sid, slot);
+      pnCount++;
+    }
+  }
+
   const agg = new Map();
+  const wkcAcc = CFG.NKC > 0 ? new Float32Array(CFG.NKC * CFG.NGLOM) : null;
+  const wmbAcc = CFG.NKC > 0 ? new Float32Array(CFG.NKC) : null;
+  const woutAcc = CFG.NKC > 0 ? new Float32Array(CFG.NOUT * CFG.NKC) : null;
+  const outTypeIdx = { TURN: 0, FWD: 1, CAST: 2, STOP: 3 };
+
   let synapses = 0;
+  let hasPnKcTopo = false;
+  let hasKcMbonTopo = false;
+  let hasOutTopo = false;
 
   for (const e of data.edges) {
-    const a = typeOf.get(e.pre), b = typeOf.get(e.post);
+    const preId = String(edgePre(e));
+    const postId = String(edgePost(e));
+    const a = typeOf.get(preId);
+    const b = typeOf.get(postId);
     if (!a || !b) continue;
+    const w = edgeWeight(e);
     const k = `${a}>${b}`;
-    agg.set(k, (agg.get(k) || 0) + (+e.weight || 0));
+    agg.set(k, (agg.get(k) || 0) + w);
     synapses++;
+
+    if (CFG.NKC > 0) {
+      if ((a === 'PN' || a === 'ORN') && b === 'KC') {
+        const g = pnSlot.has(preId) ? pnSlot.get(preId) : (hashString32(preId) % CFG.NGLOM);
+        const kIdx = kcSlot.has(postId) ? kcSlot.get(postId) : (hashString32(postId) % CFG.NKC);
+        wkcAcc[kIdx * CFG.NGLOM + g] += Math.abs(w);
+        hasPnKcTopo = true;
+      }
+      if (a === 'KC' && b === 'MBON') {
+        const kIdx = kcSlot.has(preId) ? kcSlot.get(preId) : (hashString32(preId) % CFG.NKC);
+        wmbAcc[kIdx] += Math.abs(w);
+        hasKcMbonTopo = true;
+      }
+      if (a === 'KC' && outTypeIdx[b] !== undefined) {
+        const kIdx = kcSlot.has(preId) ? kcSlot.get(preId) : (hashString32(preId) % CFG.NKC);
+        woutAcc[outTypeIdx[b] * CFG.NKC + kIdx] += w;
+        hasOutTopo = true;
+      }
+    }
   }
 
-  const kcCount = data.nodes.filter(n => n.type === 'KC').length;
-  const kcMb = agg.get('KC>MBON') || 0;
-  const perKC = kcCount > 0 ? kcMb / kcCount : 0;
-
-  if (GPU.ready) {
-    const target = clamp01(perKC / 40) * 0.55;
-    const arr = new Float32Array(CFG.NKC);
-    for (let i = 0; i < CFG.NKC; i++) {
-      arr[i] = Math.max(0.03, target * (0.75 + Math.random() * 0.5));
-      GPU.wmbSnap[i] = arr[i];
+  if (GPU.ready && CFG.NKC > 0 && hasPnKcTopo && GPU.texWkc && GPU.texWkc.image) {
+    let maxWkc = 0;
+    for (let i = 0; i < wkcAcc.length; i++) if (wkcAcc[i] > maxWkc) maxWkc = wkcAcc[i];
+    if (maxWkc > 0) {
+      const dst = GPU.texWkc.image.data;
+      for (let i = 0; i < wkcAcc.length; i++) {
+        dst[i] = wkcAcc[i] > 0 ? clamp01(wkcAcc[i] / maxWkc) : 0;
+      }
+      GPU.texWkc.needsUpdate = true;
     }
-    GPU.matCopy.uniforms.uTex.value = makeDataTex(arr, CFG.NKC, 1);
+  }
+
+  if (GPU.ready && CFG.NKC > 0) {
+    const arr = new Float32Array(CFG.NKC);
+    let maxWmb = 0;
+    if (hasKcMbonTopo) {
+      for (let i = 0; i < CFG.NKC; i++) if (wmbAcc[i] > maxWmb) maxWmb = wmbAcc[i];
+    }
+    let strongCnt = 0;
+    for (let i = 0; i < CFG.NKC; i++) {
+      const v = (hasKcMbonTopo && maxWmb > 0)
+        ? clamp(CFG.PLAST_W_MIN + (wmbAcc[i] / maxWmb) * (CFG.PLAST_W_MAX - CFG.PLAST_W_MIN) * 0.75, CFG.PLAST_W_MIN, CFG.PLAST_W_MAX)
+        : clamp(0.08 + Math.random() * 0.08, CFG.PLAST_W_MIN, CFG.PLAST_W_MAX);
+      arr[i] = v;
+      GPU.wmbSnap[i] = v;
+      if (v > 0.22) strongCnt++;
+    }
+    GPU.strongFrac = strongCnt / CFG.NKC;
+    const tmpWmbTex = makeDataTex(arr, CFG.NKC, 1);
+    GPU.matCopy.uniforms.uTex.value = tmpWmbTex;
     renderPass(GPU.matCopy, GPU.rtWMB_A);
+    tmpWmbTex.dispose();
     GPU.wmbCurrent = GPU.rtWMB_A;
     GPU.wmbNext = GPU.rtWMB_B;
-    GPU.meanW = Math.max(GPU.meanW, target * 0.9);
+    let sum = 0;
+    for (let i = 0; i < CFG.NKC; i++) sum += arr[i];
+    GPU.meanW = sum / CFG.NKC;
   }
 
-  if (GPU.ready && GPU.texWout.image) {
+  if (GPU.ready && CFG.NKC > 0 && GPU.texWout && GPU.texWout.image) {
     const woutData = GPU.texWout.image.data;
-    const outMap = [
-      { o: 0, keys: ['LH>TURN', 'VIS>TURN', 'MBON>TURN', 'HUNGER>TURN'] },
-      { o: 1, keys: ['LH>FWD', 'VIS>FWD', 'MBON>FWD', 'HUNGER>FWD', 'CAST>FWD'] },
-      { o: 2, keys: ['KC>CAST', 'LH>CAST', 'VIS>CAST'] },
-      { o: 3, keys: ['STOP>FWD', 'STOP>MBON', 'DAN>STOP'] }
-    ];
-    for (const { o, keys } of outMap) {
-      let sum = 0, cnt = 0;
-      for (const k of keys) {
-        const v = agg.get(k);
-        if (v !== undefined) { sum += v; cnt++; }
+    if (hasOutTopo) {
+      let maxOut = 0;
+      for (let i = 0; i < woutAcc.length; i++) maxOut = Math.max(maxOut, Math.abs(woutAcc[i]));
+      if (maxOut > 0) {
+        for (let o = 0; o < CFG.NOUT; o++) {
+          for (let i = 0; i < CFG.NKC; i++) {
+            const v = woutAcc[o * CFG.NKC + i];
+            if (v !== 0) woutData[o * WOUT_W + i] = clamp(v / maxOut, -1.2, 1.2);
+          }
+        }
       }
-      if (cnt > 0) {
-        const scaled = Math.tanh((sum / cnt) / (kcCount || 1));
-        for (let i = 0; i < CFG.NKC; i++) {
-          woutData[o * WOUT_W + i] = scaled * (0.5 + Math.random() * 0.5);
+    } else {
+      const outMap = [
+        { o: 0, keys: ['LH>TURN', 'VIS>TURN', 'MBON>TURN', 'HUNGER>TURN'] },
+        { o: 1, keys: ['LH>FWD', 'VIS>FWD', 'MBON>FWD', 'HUNGER>FWD', 'CAST>FWD'] },
+        { o: 2, keys: ['KC>CAST', 'LH>CAST', 'VIS>CAST'] },
+        { o: 3, keys: ['STOP>FWD', 'STOP>MBON', 'DAN>STOP'] }
+      ];
+      for (const { o, keys } of outMap) {
+        let sum = 0, cnt = 0;
+        for (const k of keys) {
+          const v = agg.get(k);
+          if (v !== undefined) { sum += v; cnt++; }
+        }
+        if (cnt > 0) {
+          const scaled = Math.tanh((sum / cnt) / Math.max(1, kcCount));
+          for (let i = 0; i < CFG.NKC; i++) {
+            woutData[o * WOUT_W + i] = scaled * (0.65 + 0.35 * ((i % 7) / 6));
+          }
         }
       }
     }
     GPU.texWout.needsUpdate = true;
   }
 
+  const kcMb = agg.get('KC>MBON') || 0;
+  const perKC = kcCount > 0 ? kcMb / kcCount : 0;
+  const hungerBias = clamp(Number(data.meta?.hungerBias ?? data.meta?.hunger_gain ?? 1) || 1, 0.3, 2.5);
+  const turnGain = ((agg.get('LH>TURN') || 0) + (agg.get('VIS>TURN') || 0) + (agg.get('MBON>TURN') || 0) + (agg.get('HUNGER>TURN') || 0)) / Math.max(1, kcCount);
+  const fwdGain  = ((agg.get('LH>FWD')  || 0) + (agg.get('VIS>FWD')  || 0) + (agg.get('MBON>FWD')  || 0) + (agg.get('HUNGER>FWD')  || 0)) / Math.max(1, kcCount);
+  const castGain = ((agg.get('KC>CAST') || 0) + (agg.get('LH>CAST')  || 0) + (agg.get('VIS>CAST')  || 0)) / Math.max(1, kcCount);
+  const stopGain = ((agg.get('STOP>FWD')|| 0) + (agg.get('STOP>MBON')|| 0) + (agg.get('DAN>STOP')  || 0)) / Math.max(1, kcCount);
+  const danGain  = ((agg.get('DAN>MBON')|| 0) + (agg.get('ORN>DAN')   || 0) + (agg.get('PN>DAN')    || 0)) / Math.max(1, kcCount);
+
+  S.mcns = {
+    loaded: true,
+    kcToMbonGain: clamp(0.6 + perKC * 0.12 + Math.tanh(danGain) * 0.4, 0.5, 3.0),
+    turnGain: clamp(0.7 + Math.tanh(turnGain) * 0.8, 0.3, 2.2),
+    fwdGain:  clamp(0.7 + Math.tanh(fwdGain)  * 0.8, 0.3, 2.2),
+    castBias: clamp(0.5 + Math.tanh(castGain) * 0.6, 0.2, 1.8),
+    stopBias: clamp(0.6 + Math.tanh(stopGain) * 0.6, 0.2, 1.8),
+    hungerBias
+  };
   S.loadedSynapses = Math.max(1, synapses || kcCount || CFG.NKC);
-  S.stats.expGain = Math.max(S.stats.expGain, clamp01(perKC / 25) * 0.45);
   const ds = data.meta && data.meta.dataset ? data.meta.dataset : 'JSON';
-  el('vSrc').textContent = `${ds} · ${data.nodes.length} нейр. · ${synapses} син.`;
-  applySynMaxCap();
+  const topoTag = (hasPnKcTopo || hasKcMbonTopo) ? 'топология' : 'агрегат';
+  el('vSrc').textContent = `${ds} · ${data.nodes.length} нейр. · ${synapses} син. (${topoTag})`;
 }
 
 /* ============================================================
@@ -2603,7 +3509,7 @@ function rayToGround(cx, cy) {
 }
 
 function flyScreenPos() {
-  const v = new THREE.Vector3(S.fly.x - CFG.HALF_GRID, 1, S.fly.y - CFG.HALF_GRID).project(camera);
+  const v = new THREE.Vector3(S.fly.x - CFG.HALF_GRID, flyGroup.position.y, S.fly.y - CFG.HALF_GRID).project(camera);
   return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
 }
 
@@ -2647,7 +3553,7 @@ function togglePause() {
   el('btnPause').textContent = S.paused ? 'продолжить' : 'пауза';
 }
 
-const SPEEDS = [1, 2, 4, 8];
+const SPEEDS = CFG.SPEED_STEPS; // Набор множителей скорости симуляции из CFG.SPEED_STEPS | диапазон: [1..16]
 let speedIdx = 0;
 function applySpeed() {
   S.speed = SPEEDS[speedIdx];
@@ -2662,24 +3568,23 @@ el('btnSeed').addEventListener('click', () => {
   }
 });
 el('btnClear').addEventListener('click', clearPoops);
-el('btnFollow').addEventListener('click', () => {
-  S.follow = !S.follow;
-  el('btnFollow').textContent = S.follow ? 'камера: следит' : 'камера: свободна';
-});
+const selCamMode = el('selCamMode');
+if (selCamMode) {
+  selCamMode.value = S.camMode;
+  selCamMode.addEventListener('change', () => {
+    S.camMode = selCamMode.value;
+    S.follow = (S.camMode === 'follow');
+    controls.enableRotate = (S.camMode !== 'tomb_raider');
+  });
+}
 let autoSyn = true;
 const chkAutoSyn = el('chkAutoSyn');
 const rngSynMax = el('rngSynMax');
 const vSynMax = el('vSynMax');
 
 function syncAutoSynUI() {
-  el('btnAutoSyn').textContent = autoSyn ? 'авто-синапсы: ВКЛ' : 'авто-синапсы: ВЫКЛ';
   if (chkAutoSyn) chkAutoSyn.checked = autoSyn;
 }
-
-el('btnAutoSyn').addEventListener('click', () => {
-  autoSyn = !autoSyn;
-  syncAutoSynUI();
-});
 
 chkAutoSyn.addEventListener('change', () => {
   autoSyn = chkAutoSyn.checked;
@@ -2726,7 +3631,35 @@ rngSynMax.addEventListener('input', () => {
   applySynMaxCap();
 });
 rngSynMax.addEventListener('change', applySynMaxCap);
+const selPolicy = el('selPolicy');
+if (selPolicy) {
+  selPolicy.value = S.policyMode;
+  selPolicy.addEventListener('change', () => {
+    S.policyMode = selPolicy.value;
+  });
+}
 el('btnLoad').addEventListener('click', () => el('fileIn').click());
+el('btnPunish').addEventListener('click', () => {
+  S.lastReward = -1.0;
+  S.aversionTimer = 0.85;
+  S.memStrength = 0;
+  S.fly.learn = Math.max(0, (S.fly.learn || 0) - 0.22); S.stats.eaten = Math.max(0, S.stats.eaten - 2);
+  if (GPU.ready && GPU.wmbCurrent && CFG.NKC > 0) {
+    GPU.params.dan.value = 0.0;
+    const punished = new Float32Array(CFG.NKC);
+    for (let i = 0; i < CFG.NKC; i++) {
+      const baseW = GPU.wmbSnap[i] || CFG.PLAST_W_MIN;
+      const kcLoss = (GPU.kcSnap[i] || 0) * 0.14;
+      punished[i] = clamp(baseW - 0.055 - kcLoss, CFG.PLAST_W_MIN, CFG.PLAST_W_MAX);
+      GPU.wmbSnap[i] = punished[i];
+    }
+    const pTex = makeDataTex(punished, CFG.NKC, 1);
+    GPU.matCopy.uniforms.uTex.value = pTex;
+    renderPass(GPU.matCopy, GPU.wmbNext);
+    pTex.dispose();
+    [GPU.wmbCurrent, GPU.wmbNext] = [GPU.wmbNext, GPU.wmbCurrent];
+  }
+});
 el('fileIn').addEventListener('change', ev => {
   const f = ev.target.files[0];
   if (!f) return;
@@ -2747,15 +3680,28 @@ rngVisDepth.addEventListener('input', () => {
   rebuildVisionCone();
 });
 rngVisAngle.addEventListener('input', () => {
-  const deg = Number(rngVisAngle.value);
+  const deg = clamp(Number(rngVisAngle.value), 1, MAX_VISION_DEG);
+  rngVisAngle.value = String(deg);
   CFG.VISION_HALF = (deg * Math.PI) / 360;
   el('vVisAngle').textContent = `${deg}°`;
   rebuildVisionCone();
 });
-rngSmellR.addEventListener('input', () => {
-  CFG.SMELL_R = Number(rngSmellR.value);
-  el('vSmellR').textContent = `${CFG.SMELL_R}`;
+const SMELL_R_MIN = 0; // Минимальный радиус обоняния слайдера | диапазон: [0, 50]
+const SMELL_R_MAX = 250; // Максимальный радиус обоняния слайдера | диапазон: [50, 500]
+
+function setSmellRadius(value) {
+  const num = Number(value);
+  const r = clamp(Number.isFinite(num) ? Math.round(num) : CFG.SMELL_R, SMELL_R_MIN, SMELL_R_MAX);
+  CFG.SMELL_R = r;
+  rngSmellR.min = String(SMELL_R_MIN);
+  rngSmellR.max = String(SMELL_R_MAX);
+  rngSmellR.value = String(r);
+  el('vSmellR').textContent = `${r}`;
   rebuildSmellSphere();
+}
+
+rngSmellR.addEventListener('input', () => {
+  setSmellRadius(rngSmellR.value);
 });
 
 window.addEventListener('keydown', e => {
@@ -2768,6 +3714,9 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+window.addEventListener('beforeunload', () => {
+  disposeGPUAllocations();
+});
 
 /* ============================================================
    10. СТАРТ И ГЛАВНЫЙ ЦИКЛ
@@ -2776,8 +3725,8 @@ applySpeed();
 initGPU();
 rebuildVisionCone();
 
-for (let i = 0; i < 10; i++) {
-  addPoop(rnd(260, 740), rnd(260, 740));
+for (let i = 0; i < CFG.INITIAL_POOPS; i++) {
+  addPoop(rnd(CFG.SPAWN_MIN, CFG.SPAWN_MAX), rnd(CFG.SPAWN_MIN, CFG.SPAWN_MAX));
 }
 
 let last = performance.now();
